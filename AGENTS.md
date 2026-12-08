@@ -63,7 +63,7 @@ The game is a playable **prototype**, not a full game loop yet.
 | **Colleague** "fake listening" | ✅ from day 3: random story, Space to nod at "hein ?", rewinds on a miss, leaves vexed (fail) after too many |
 | Mail computer activity | ✅ from day 4, the computer shows the graph or a mail (pick the aligned reply). Zoom is still a stub (T-202, proposed) |
 | Day cycle (clock 09:00 → 18:00 on the monitor, JOUR N panel), difficulty curve, missed tasks, satisfaction bar | ✅ works (tuned in `src/game-settings.json`) |
-| Game over and restart | ✅ satisfaction at 0 → dismissal card with K€, day reached, best score; Space restarts |
+| Game over and restart | ✅ satisfaction at 0 → dismissal card with K€, day reached, best score; Space restarts + zoom-out over hundreds of identical cubicles (Space skips) |
 | Sound | ✅ one system (`utils/sound.js`): phone ring/hang-up, typewriter blip, synthesized alarm/crash/ka-ching/fanfare; M mutes (saved). No music yet |
 
 ## 3. Running it
@@ -113,6 +113,7 @@ src/
       Main/sources.json # assets to load
     components/         # one file per desk object; each extends Component
       Background.js, Desk.js (+ post-its/posters), WallFan.js  # decor
+      OfficeGrid.js     # game-over reveal: instanced copies of the desk props on a grid (Main._playFiredCinematic)
       Server.js         # takes `_NAS` out of the desk model: heat feedback driven by the fan task, crash on miss
       Fan.js, Phone.js, Computer/index.js (+ activities/Graph.js, Mail.js)       # tasks
       Head.js           # colleague "fake listening" focus task (stories in subtitles.js)

@@ -9,6 +9,8 @@ import Phone from 'components/Phone.js'
 import Desk from 'components/Desk.js'
 import Head from 'components/Head.js'
 import Server from 'components/Server.js'
+import OfficeGrid from 'components/OfficeGrid.js'
+import { Fog } from 'three/webgpu'
 import gsap from 'gsap'
 import { isContinueKey, matchesKey, MUTE_KEY } from '@/webgl/utils/keyboardControls.js'
 import gameSettings from '@/game-settings.json'
@@ -18,6 +20,10 @@ import { floatingText } from 'utils/screen.js'
 import { coin, fanfare, thud, registerSounds, toggleMute, isMuted } from 'utils/sound.js'
 import { dayReviewLines } from '@/subtitles.js'
 import * as difficulty from './difficulty.js'
+
+// Game-over zoom-out (T-204)
+const CEILING_HEIGHT = 4.9
+const OFFICE_FOG_COLOR = 0x211d20
 
 /**
  * The game. Flow (this._phase):
@@ -246,6 +252,7 @@ export default class Main {
 
 	/** Fresh run from day 1 */
 	_startRun() {
+		this._resetFiredCinematic()
 		this._clearDesk()
 		this._setScore(0)
 		this._setSatisfaction(gameSettings.satisfaction.start)
@@ -372,19 +379,71 @@ export default class Main {
 		this._gameOverBestElement.textContent = this._bestScore.toLocaleString('fr-FR')
 		this._gameOverRecordElement.classList.toggle('is-visible', isRecord)
 
-		gsap
+		this._gameOverTimeline = gsap
 			.timeline()
 			.add(this._playFiredCinematic())
 			.to(this._gameOverElement, { opacity: 1, duration: 0.25, ease: 'sine.inOut' })
-			.call(() => this._waitForRestart())
+			.call(() => {
+				this._gameOverTimeline.timeScale(1)
+				this._waitForRestart()
+			})
 	}
 
 	/**
-	 * Hook for the game-over zoom-out (T-204). Returns a timeline played before the card.
+	 * Game-over zoom-out (T-204): the camera flies up through the ceiling and reveals your desk
+	 * is one of hundreds of identical ones. Space fast-forwards it. Undone by _resetFiredCinematic().
 	 * @returns {gsap.core.Timeline}
 	 */
 	_playFiredCinematic() {
-		return gsap.timeline()
+		const camera = this.experience.camera
+		this._officeGrid ??= this._createOfficeGrid()
+		this._officeGrid.show()
+		this.scene.fog = new Fog(OFFICE_FOG_COLOR, 25, 110)
+		// Satisfaction is 0, so the picture is fully degraded: clean it up a bit so the reveal reads
+		this.experience.renderer.setDegradation(0.35)
+
+		const timeline = gsap.timeline()
+		timeline.add(
+			camera.zoomOut({
+				onUpdate: (height) => {
+					// Above the ceiling: the office walls would hide the view
+					const inside = height < CEILING_HEIGHT
+					this.background.visible = inside
+					this.wallFan.visible = inside
+				},
+			}),
+		)
+		timeline.to({}, { duration: 0.8 }) // let the view sink in
+
+		const skip = (event) => {
+			if (!isContinueKey(event)) return
+			removeEventListener('keydown', skip)
+			this._gameOverTimeline?.timeScale(12)
+		}
+		addEventListener('keydown', skip)
+		timeline.call(() => removeEventListener('keydown', skip))
+
+		return timeline
+	}
+
+	_createOfficeGrid() {
+		const grid = new OfficeGrid({
+			sources: [this.desk, this.computer, this.fan, this.phone],
+			// Keyboard keys are ~100 tiny meshes: not worth 100 extra draw calls from that far
+			skip: (mesh) => mesh.parent?.name === 'keys',
+		})
+		this.scene.add(grid)
+		return grid
+	}
+
+	/** Back at the desk for a new run */
+	_resetFiredCinematic() {
+		this._gameOverTimeline?.kill()
+		this._officeGrid?.hide()
+		this.scene.fog = null
+		this.background.visible = true
+		this.wallFan.visible = true
+		this.experience.camera.restore()
 	}
 
 	/** @returns {boolean} true if this run is a new record */

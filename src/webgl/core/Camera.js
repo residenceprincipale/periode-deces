@@ -6,6 +6,11 @@ import { PointerLockControls } from 'three/addons/controls/PointerLockControls.j
 import gsap from 'gsap'
 import settings from './Camera/settings.js'
 
+// Game-over zoom-out end point (see zoomOut)
+const ZOOM_OUT_POSITION = new Vector3(0, 42, 34)
+const ZOOM_OUT_TARGET = new Vector3(0, 0, -14)
+const ZOOM_OUT_FAR = 260
+
 export default class Camera {
 	constructor() {
 		this.experience = new Experience()
@@ -288,6 +293,46 @@ export default class Camera {
 			y: 3,
 			z: 1,
 		})
+	}
+
+	/**
+	 * Game-over zoom-out (T-204): from the desk, back and up through the ceiling to a high view of the office.
+	 * Slow start, fast end, choppy steps. Call restore() before playing again.
+	 * @param {{ duration?: number, onUpdate?: (height: number) => void }} options onUpdate gets the camera height
+	 * @returns {gsap.core.Tween}
+	 */
+	zoomOut({ duration = 4, onUpdate } = {}) {
+		gsap.killTweensOf(this.instance.position)
+		const from = this.options.position.clone()
+		const target = this.options.target.clone()
+		const position = this.instance.position
+		const look = new Vector3()
+		const proxy = { t: 0 }
+
+		this.instance.far = ZOOM_OUT_FAR
+		this.instance.updateProjectionMatrix()
+
+		return gsap.to(proxy, {
+			t: 1,
+			duration,
+			ease: 'steps(32)',
+			onUpdate: () => {
+				const k = proxy.t * proxy.t
+				position.lerpVectors(from, ZOOM_OUT_POSITION, k)
+				look.lerpVectors(target, ZOOM_OUT_TARGET, Math.min(1, k * 1.5))
+				this.instance.lookAt(look)
+				onUpdate?.(position.y)
+			},
+		})
+	}
+
+	/** Back to the desk view after zoomOut() */
+	restore() {
+		gsap.killTweensOf(this.instance.position)
+		this.instance.position.copy(this.options.position)
+		this.instance.lookAt(this.options.target)
+		this.instance.far = this.options.frustum.max
+		this.instance.updateProjectionMatrix()
 	}
 
 	resetAnimation() {

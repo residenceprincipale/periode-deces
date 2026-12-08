@@ -221,13 +221,14 @@ Notes (shipped): `components/Server.js` (feedback only, not a Task) reads `fan.u
 ## P2: Content and fun
 
 ### T-204 · Game-over zoom-out animation
-Status: ready · Priority: P3 (owner: last-minute polish) · Role: dev · Depends on: T-102 · Art: A-003 (optional, improves it)
+Status: done · Priority: P3 (owner: last-minute polish) · Role: dev · Depends on: T-102 · Art: A-003 (optional, improves it)
 Files: scenes/Main/index.js, core/Camera.js, a new component for the cubicle grid
 Goal: when you get fired, the camera pulls back and up through the office ceiling, revealing your desk as one of **hundreds of identical cubicles** (an `InstancedMesh` of the desk, or of the A-003 cubicle module) stretching to the horizon. Maybe a new intern is already sitting in your chair. Then the game-over card appears.
 Done when:
-- [ ] ~3–5 s camera move with `steps()` easing to match the style; skippable with Space
-- [ ] runs at a stable framerate (instancing, no per-desk draw calls)
-- [ ] works with the current desk model; switches to A-003 when it exists
+- [x] ~3–5 s camera move with `steps()` easing to match the style; skippable with Space
+- [x] runs at a stable framerate (instancing, no per-desk draw calls)
+- [x] works with the current desk model (A-003: add the cubicle module to `OfficeGrid` sources when it exists)
+Notes (shipped): `Camera.zoomOut()` (4 s, `steps(32)`, slow start) and `Camera.restore()`. `components/OfficeGrid.js` instances every mesh of the desk, computer (minus the ~100 keycaps), fan and phone on a 21×29 grid (~600 desks, ~20 draw calls) plus a floor; scene fog fades the far rows. The office background and wall fan hide once the camera passes the ceiling. Space fast-forwards (timeScale 12). Degradation is eased to 0.35 during the reveal so it reads. No intern in your chair (needs a character model).
 
 ### T-205 · Juice pass
 Status: done · Priority: P2 · Role: dev
