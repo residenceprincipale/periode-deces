@@ -76,7 +76,7 @@ npm run dev          # vite on port 3000, root = src/
 - `http://localhost:3000/#debug` enables debug mode. It adds the three.js Inspector, a "Project" parameters panel, a **Save** button that writes tweaked values back into `*/settings.js` files (via a dev-only Vite middleware in `vite.config.js`), and an **Events** folder to trigger each task by hand.
 - `?scene=main` picks a scene (`src/webgl/scenes/config.js`). Only `main` (the game) exists; the old sandboxes were removed in T-302.
 - `window.experience` is exposed globally for console poking. Example: `experience.activeScene.phone.showTask()`.
-- Controls: **Space/Enter** = continue/confirm, **Z E R** = phone QTE (shown as keycaps, in shuffled order), **↑/↓** = graph, **mouse drag** = fan, **click** = answer phone or open computer alert, **M** = mute.
+- Controls: **Space/Enter** = continue/confirm, **Z E R** = phone QTE (shown as keycaps, in shuffled order), **↑/↓** = graph and mail, **mouse drag** = fan, **click** = answer phone or open computer alert, **M** = mute.
 - `.claude/launch.json` has a `dev` config on port 3011, because port 3000 is often taken on the owner's machine.
 - No tests, no linter script. Prettier config: tabs, single quotes, no semicolons, 120 cols (`.prettierrc`).
 
@@ -161,7 +161,6 @@ reset() from any state ──▶ idle, silently
 - Raycast hover only updates on `mousemove`, so a click with no prior move hits nothing (matters for automated browser testing: hover first).
 - **`bakeTexture` is shared.** `Computer._createMaterial()` sets `texture.channel = 1` on it, which affects every material using it. Don't change it in one place expecting a local effect.
 - `vite.config.js` aliases `three` globally. Import addons from `three/addons/...` and nodes from `three/tsl`.
-- `.env` is tracked in git (T-304).
 - Mobile later means: keep gameplay logic separate from input handling, so touch can be added without rewriting tasks.
 
 ## 7. Where to look for…

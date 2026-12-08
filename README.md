@@ -1,29 +1,25 @@
-# Threejs vite starter
+# Période Décès
 
-This is a starter template for threejs with vite based on Bruno Simon's starter.
+A short satirical web mini-game: you're the new hire at **KP Investment**, stuck at a cluttered desk.
+Crank the fan before the server melts, pitch clients on the phone, pump the stock graph, answer emails with
+the right amount of corporate enthusiasm, and fake-listen to your colleague, all while the manager's
+satisfaction drains. Survive as many days as you can before you're fired for *"manque d'assertivité"*.
 
-## Usage
+Desktop browser, keyboard + mouse. three.js `WebGPURenderer` (WebGL2 fallback), Vite, GSAP.
 
 ```bash
 npm install
-npm run dev
+npm run dev        # http://localhost:3000  (add #debug for the debug panel)
+npm run build
 ```
 
-## Stack
+Controls: **Space/Enter** continue · **Z E R** phone QTE · **↑/↓** graph and mail · **mouse drag** fan ·
+**click** answer the phone / open a computer notification · **M** mute.
 
-- [`Threejs`](https://threejs.org/)
-- [`Vite`](https://vitejs.dev/)
-- [`Tweakpane`](https://cocopon.github.io/tweakpane/)
-- [`Glslify`](https://github.com/KusStar/vite-plugin-glslify)
+## Docs
 
-## Features
+- [AGENTS.md](AGENTS.md): what the game is, decisions, architecture, conventions, tuning keys. Start here.
+- [TASKS.md](TASKS.md): the backlog, by role (dev, design, content).
+- [docs/ART_PIPELINE.md](docs/ART_PIPELINE.md): how 3D models and bakes are made and named.
 
-- `Scene management`: Add multiple scenes and switch between them by adding `?scene=scene-name` to the url
-- `Debug mode`: Enable debug mode by adding `#debug` to the url
-- `GltfClone`: Clone a gltf model with bones
-- `Audio management`: Add audios and positional audios with a complete debug panel
-- `Input management`: Minimal input management
-- `addObjectDebug or addMaterialDebug`: Auto debug parameters of a mesh or a material
-
-
-// TODO: ecrire la doc en fait ce serais pas mal je pense
+Every gameplay number lives in [`src/game-settings.json`](src/game-settings.json).

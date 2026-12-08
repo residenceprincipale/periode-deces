@@ -1,7 +1,7 @@
 {
-	"name": "threejs-vite-starter",
-	"description": "A starter template for Three.js with Vite",
-	"private": false,
+	"name": "periode-deces",
+	"description": "Période Décès: satirical startup desk mini-game (three.js WebGPU)",
+	"private": true,
 	"version": "0.0.0",
 	"type": "module",
 	"scripts": {

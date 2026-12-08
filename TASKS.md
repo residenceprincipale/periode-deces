@@ -275,10 +275,11 @@ Phone and SubtitlesManager use raw `new Audio()`. Route everything through one m
 Notes (shipped): the old `AudioManager.js` was a positional-audio starter template, so it was removed rather than reused. `utils/sound.js` is the manager: AudioBuffers preloaded through Resources (`type: "audio"` in sources.json), `play(name, { volume, loop })` returns a handle (`stop`, `setVolume`, `playing`), master gain, `toggleMute()` (M, saved in localStorage, 🔇 in the HUD; M never counts as a QTE key). Unused `talking.mp3` removed.
 
 ### T-304 · Repo hygiene
-Status: ready · Priority: P3 · Role: dev
-- [ ] untrack `.env` (add to `.gitignore`, add `.env.example`)
-- [ ] rename the package from `threejs-vite-starter`; replace README.md (starter boilerplate) with a short real README pointing to AGENTS.md
+Status: ready (lockfile choice left to the owner) · Priority: P3 · Role: dev
+- [x] untrack `.env` (add to `.gitignore`, add `.env.example`)
+- [x] rename the package from `threejs-vite-starter`; replace README.md (starter boilerplate) with a short real README pointing to AGENTS.md
 - [ ] keep one lockfile (`bun.lock` and `package-lock.json` both exist; ask which tool the team uses)
+Notes: `.env` only held a LAN IP and a debugger port, nothing reads them in the code today. Lockfile: both are still there; AGENTS.md documents npm, so `bun.lock` is probably the one to drop, but that's the owner's call.
 
 ### T-305 · Consistent cursor handling
 Status: done · Priority: P3 · Role: dev
