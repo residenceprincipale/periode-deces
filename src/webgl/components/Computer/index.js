@@ -6,8 +6,9 @@ import Graph from './activities/Graph'
 import Mail from './activities/Mail'
 import Ads from './Ads'
 import { setCursor, clearCursor } from '@/webgl/utils/cursor.js'
+import { SCREEN, SCREEN_RESOLUTION } from './activities/placement.js'
 
-// Native screen is 300×166 (2× the old 150×83 layout). Halve CSS3D scale to keep the same world size.
+// World size of one design px of the 300×166 screen (2× the old 150×83 layout)
 const SCREEN_CSS3D_SCALE = 0.00525
 
 // The monitor: a notification pops up (showing); click it to open the activity (playing).
@@ -152,10 +153,22 @@ export default class Computer extends Task {
 			element.addEventListener('click', this._handleMouseClick)
 		}
 
-		const cssObject = new CSS3DObject(element)
+		// The browser rasterizes CSS3D elements at their layout size, then stretches them: a 300 px wide screen
+		// filling half the window looks blocky. So the screen is laid out SCREEN_RESOLUTION times bigger
+		// (CSS zoom on the element, inside a wrapper that takes the 3D transform) and the 3D object scaled down.
+		const layer = document.createElement('div')
+		layer.className = 'computer-screen-layer'
+		layer.style.width = `${SCREEN.width * SCREEN_RESOLUTION}px`
+		layer.style.height = `${SCREEN.height * SCREEN_RESOLUTION}px`
+		element.style.zoom = SCREEN_RESOLUTION
+		element.replaceWith(layer) // stays in the document: activities look their elements up right after
+		layer.append(element)
+
+		const scale = SCREEN_CSS3D_SCALE / SCREEN_RESOLUTION
+		const cssObject = new CSS3DObject(layer)
 		cssObject.position.copy(this.screenPoint.position)
 		cssObject.rotation.copy(this.screenPoint.rotation)
-		cssObject.scale.set(SCREEN_CSS3D_SCALE, SCREEN_CSS3D_SCALE, SCREEN_CSS3D_SCALE)
+		cssObject.scale.set(scale, scale, scale)
 		this.css3dScene.add(cssObject)
 
 		return cssObject

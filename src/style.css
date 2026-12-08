@@ -63,6 +63,9 @@ body {
 }
 
 .computer-screen-ui {
+	/* Rendered 4× (Computer._addScreenLayer): smooth text and canvases, the pixel look comes from the font */
+	-webkit-font-smoothing: auto;
+	text-rendering: auto;
 	background-color: transparent;
 	color: black;
 	font-family: system-ui, -apple-system, sans-serif;
@@ -200,6 +203,7 @@ body {
 		display: block;
 		width: 100%;
 		height: 100%;
+		image-rendering: auto;
 	}
 }
 
@@ -587,13 +591,35 @@ body {
 .next {
 	zoom: var(--ui-scale);
 	position: fixed;
-	bottom: 50px;
-	right: 75px;
+	bottom: 36px;
+	left: 0;
+	right: 0;
+	width: fit-content;
+	margin: auto;
+	z-index: 10;
+	display: flex;
+	align-items: center;
+	gap: 12px;
 	font-size: 32px;
-	transition: 0.5s;
-	opacity: 0;
+	color: #f4efe1;
+	text-shadow: 3px 3px 0 #150f00;
+	pointer-events: none;
+	visibility: hidden;
+	opacity: 0.55;
 
-	animation: pulse 1s infinite steps(1);
+	&.is-visible {
+		visibility: visible;
+	}
+
+	/* Line fully typed: the game waits for you */
+	&.is-waiting {
+		opacity: 1;
+		animation: pulse 0.6s infinite steps(1);
+
+		.next__label {
+			color: #fcb637;
+		}
+	}
 }
 
 .hide-element {

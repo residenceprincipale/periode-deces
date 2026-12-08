@@ -1,5 +1,7 @@
-// The computer's HTML screen (.computer-screen-ui) is 300×166 px, with a taskbar at the bottom.
+// The computer's HTML screen (.computer-screen-ui) is designed at 300×166 px, with a taskbar at the bottom.
 export const SCREEN = { width: 300, height: 166, taskbar: 15, margin: 3 }
+// …and rendered at this many times that size (CSS zoom), so text and canvases stay sharp once stretched in 3D
+export const SCREEN_RESOLUTION = 4
 
 /**
  * Put an absolutely positioned window at a random spot on the screen, fully visible, above the taskbar.

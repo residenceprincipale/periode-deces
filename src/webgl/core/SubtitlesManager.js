@@ -6,6 +6,8 @@ import { QTE_KEYS, MUTE_KEY, createKeycap, isCharacterKey, matchesKey } from '@/
 import { play } from '@/webgl/utils/sound.js'
 import { createTextContext } from '@/webgl/utils/text.js'
 
+const NEXT_LABELS = { skip: 'Passer', continue: 'Continuer', end: 'Raccrocher' }
+
 /**
  * Single global dialogue channel: typewriter subtitles + key-sequence QTE.
  * Emits 'finish' with [{ qteFailed }] when a dialogue reaches a line with no `next`.
@@ -16,8 +18,8 @@ export class SubtitlesManager extends EventEmitter {
 		this._subtitleElement = document.querySelector('.subtitle')
 		this._qteElement = document.querySelector('.qte')
 		this._nextElement = document.querySelector('.next')
+		this._nextLabelElement = this._nextElement.querySelector('.next__label')
 		this._experience = new Experience()
-
 
 		this._qteKeycaps = QTE_KEYS.map((key) => createKeycap(key, { key }))
 		this._qteKeycaps.forEach((keycap) => this._qteElement.appendChild(keycap))
@@ -45,6 +47,7 @@ export class SubtitlesManager extends EventEmitter {
 
 		this._currentSubtitle = subtitle
 		this._typeLine(this._resolveText(subtitle.text), subtitle.where || this._subtitleElement, () => this._onLineTyped())
+		this._showNext('skip')
 	}
 
 	/**
@@ -63,7 +66,7 @@ export class SubtitlesManager extends EventEmitter {
 	_typeLine(text, element, onTyped, charDelay = 0.05) {
 		this._textElement = element
 		this._textElement.innerText = ''
-		this._nextElement.style.opacity = '0'
+		this._showNext(null)
 
 		const spanElements = text.split('').map((char) => {
 			const span = document.createElement('span')
@@ -94,8 +97,18 @@ export class SubtitlesManager extends EventEmitter {
 		if (this._currentSubtitle.success) {
 			this.playQte()
 		} else {
-			this._nextElement.style.opacity = '1'
+			this._showNext(this._currentSubtitle.next ? 'continue' : 'end')
 		}
+	}
+
+	/**
+	 * The Space prompt under the subtitles: 'skip' (dim, line still typing), 'continue' / 'end' (pulsing), null = hidden.
+	 * Only for dialogues driven by Space (playSubtitle), not the colleague's say().
+	 */
+	_showNext(mode) {
+		this._nextElement.classList.toggle('is-visible', !!mode)
+		this._nextElement.classList.toggle('is-waiting', mode === 'continue' || mode === 'end')
+		if (mode) this._nextLabelElement.textContent = NEXT_LABELS[mode]
 	}
 
 	next() {
@@ -120,7 +133,7 @@ export class SubtitlesManager extends EventEmitter {
 	}
 
 	playQte() {
-		this._nextElement.style.opacity = '0'
+		this._showNext(null)
 		this._qteElement.style.opacity = '1'
 		this.blockSubtitle = true
 
@@ -174,7 +187,7 @@ export class SubtitlesManager extends EventEmitter {
 		this._endQte()
 		this._subtitleElement.innerText = ''
 		if (this._textElement) this._textElement.innerText = ''
-		this._nextElement.style.opacity = '0'
+		this._showNext(null)
 		this._currentSubtitle = null
 		this._isActive = false
 	}

@@ -77,7 +77,7 @@ bun run dev          # vite on port 3000, root = src/
 - `http://localhost:3000/#debug` enables debug mode. It adds the three.js Inspector, a "Project" parameters panel, a **Save** button that writes tweaked values back into `*/settings.js` files (via a dev-only Vite middleware in `vite.config.js`), and an **Events** folder to trigger each task by hand.
 - `?scene=main` picks a scene (`src/webgl/scenes/config.js`). Only `main` (the game) exists; the old sandboxes were removed in T-302.
 - `window.experience` is exposed globally for console poking. Example: `experience.activeScene.phone.showTask()`.
-- Controls: **Space/Enter** = menus, **Space** = talk (phone) and nod (colleague), **Z E R** = phone QTE (shown as keycaps, in shuffled order), **↑/↓** = graph and mail, **→** (hold) = fast-forward the graph, **Enter** = send the mail, **Échap** or a click on ✕ = close an ad, **mouse drag** = fan, **click** = answer phone or open computer alert, **M** = mute.
+- Controls: **Space/Enter** = menus, **Space** = talk (phone; a centered "ESPACE Passer / Continuer / Raccrocher" prompt shows when) and nod (colleague), **Z E R** = phone QTE (shown as keycaps, in shuffled order), **↑/↓** = graph and mail, **→** (hold) = fast-forward the graph, **Enter** = send the mail, **Échap** or a click on ✕ = close an ad, **mouse drag** = fan, **click** = answer phone or open computer alert, **M** = mute.
 - `.claude/launch.json` has a `dev` config on port 3011, because port 3000 is often taken on the owner's machine.
 - Package manager: **bun** (only `bun.lock` is kept). No tests, no linter script. Prettier config: tabs, single quotes, no semicolons, 120 cols (`.prettierrc`).
 
@@ -161,6 +161,7 @@ reset() from any state ──▶ idle, silently
 - **`SubtitlesManager` is a single global channel.** Only one dialogue at a time; the phone and the colleague must not overlap. `finish` passes `{ qteFailed }`. `reset()` stops a dialogue without emitting `finish`.
 - **Key prompts are keycaps, not images.** Use `createKeycap()` from `utils/keyboardControls.js`, or a `<span data-keycap="continue">` placeholder in `index.html` (replaced at startup by `mountContinueKeycaps()`).
 - **CSS3D layer sits above the canvas.** Clicks on the computer screen hit the DOM, not the raycaster. `Computer` wires both.
+- **The computer screen is designed at 300×166 px but rendered 4×** (`SCREEN_RESOLUTION` in `Computer/activities/placement.js`): `Computer._addScreenLayer()` wraps it in a 1200×664 layer and sets `zoom: 4` on it, otherwise the browser rasterizes it small and stretches it (blocky text). Keep writing screen CSS in design px; canvases on the screen need a backing store × `SCREEN_RESOLUTION` (see `Graph._setupCanvas`).
 - Raycast hover only updates on `mousemove`, so a click with no prior move hits nothing (matters for automated browser testing: hover first).
 - **`bakeTexture` is shared.** `Computer._createMaterial()` sets `texture.channel = 1` on it, which affects every material using it. Don't change it in one place expecting a local effect.
 - `vite.config.js` aliases `three` globally. Import addons from `three/addons/...` and nodes from `three/tsl`.

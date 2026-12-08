@@ -4,7 +4,7 @@ import gameSettings from '@/game-settings.json'
 import { UP_KEY, DOWN_KEY, RIGHT_KEY } from '@/webgl/utils/keyboardControls.js'
 import { resolveText } from '@/webgl/utils/text.js'
 import { beep } from '@/webgl/utils/sound.js'
-import { placeRandomly } from './placement.js'
+import { placeRandomly, SCREEN_RESOLUTION } from './placement.js'
 
 const SETTINGS = gameSettings.tasks.computer
 const TARGET_POINTS = 12
@@ -238,10 +238,12 @@ export default class Graph extends EventEmitter {
 		this._height = this._graphCanvas.clientHeight
 		if (!this._width || !this._height) return
 
-		this._graphCanvas.width = this._width
-		this._graphCanvas.height = this._height
+		// Backing store at the screen's render resolution, drawing in design px
+		this._graphCanvas.width = this._width * SCREEN_RESOLUTION
+		this._graphCanvas.height = this._height * SCREEN_RESOLUTION
 		this.context = this._graphCanvas.getContext('2d')
-		this.context.imageSmoothingEnabled = false
+		this.context.setTransform(SCREEN_RESOLUTION, 0, 0, SCREEN_RESOLUTION, 0, 0)
+		this.context.lineJoin = 'round'
 	}
 
 	_draw() {
@@ -271,7 +273,8 @@ export default class Graph extends EventEmitter {
 		ctx.setLineDash([])
 
 		// Player line: green going up, red going down
-		ctx.lineWidth = 2
+		ctx.lineWidth = 1.5
+		ctx.lineCap = 'round'
 		for (let i = 1; i < this._line.length; i++) {
 			const prev = this._line[i - 1]
 			const curr = this._line[i]
@@ -282,7 +285,10 @@ export default class Graph extends EventEmitter {
 		// Line head: green when on the curve, red when off
 		const head = this._line[this._line.length - 1]
 		ctx.fillStyle = this._aligned ? COLORS.up : COLORS.down
-		ctx.fillRect(Math.round(head.x * w) - 2, Math.round(head.y * h) - 2, 4, 4)
+		ctx.beginPath()
+		ctx.arc(head.x * w, head.y * h, 2.5, 0, Math.PI * 2)
+		ctx.fill()
+		ctx.lineCap = 'butt'
 
 		this._drawTicker()
 	}
