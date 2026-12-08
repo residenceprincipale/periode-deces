@@ -23,14 +23,14 @@ export default class Main {
 
 			if (this.experience.debug.active) {
 				this.experience.debug.setEventsFolder([
-					{ title: 'Graph', start: () => this.computer.playTask() },
-					{ title: 'Phone', start: () => this.phone.playTask() },
+					{ title: 'Graph', start: () => this.computer.show() && this.computer.play() },
+					{ title: 'Phone', start: () => this.phone.show() && this.phone.play() },
 				])
 			}
 		})
 	}
 
 	update() {
-		if (this.computer) this.computer.update()
+		if (this.computer) this.computer.update(this.experience.time.delta / 1000)
 	}
 }

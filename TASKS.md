@@ -124,12 +124,12 @@ Done when:
 Notes: keep the shape flat and readable; a game designer edits this, not a developer.
 
 ### T-104 · Formalize the Task base class
-Status: ready · Priority: P1 · Role: dev
+Status: done · Priority: P1 · Role: dev
 Files: new src/webgl/core/Task.js; Fan.js, Phone.js, Computer/index.js, Head.js, scenes/Main/index.js
 Goal: replace the informal contract (AGENTS.md §5) with `class Task extends Component`. It holds a state (`idle | showing | playing`), `show()`, `play()`, `complete(score)`, `fail(reason)`, `miss()`, `reset()`, `update(delta)`, a configurable **patience timer** that starts on `show()`, and events `task:complete | task:fail | task:miss`. `Main` loops over tasks for `update()` instead of wiring each one.
 Done when:
-- [ ] all 4 tasks extend `Task`; behaviour otherwise unchanged
-- [ ] AGENTS.md §5 updated
+- [x] all 4 tasks extend `Task`; behaviour otherwise unchanged
+- [x] AGENTS.md §5 updated
 
 ### T-103 · Patience timers and missed tasks
 Status: ready · Priority: P1 · Role: dev · Depends on: T-104

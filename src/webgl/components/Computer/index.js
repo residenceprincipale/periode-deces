@@ -1,6 +1,5 @@
 import addObjectDebug from '@/webgl/utils/addObjectDebug'
-import Component from 'core/Component.js'
-import Experience from 'core/Experience.js'
+import Task from 'core/Task.js'
 import { BoxGeometry, Mesh, MeshBasicMaterial, Vector3 } from 'three/webgpu'
 import { CSS3DObject } from 'three/addons/renderers/CSS3DRenderer.js'
 import Graph from './activities/Graph'
@@ -8,10 +7,10 @@ import Graph from './activities/Graph'
 // Native screen is 300×166 (2× the old 150×83 layout). Halve CSS3D scale to keep the same world size.
 const SCREEN_CSS3D_SCALE = 0.00525
 
-export default class Computer extends Component {
+// The monitor: a notification pops up (showing); click it to open the activity (playing).
+export default class Computer extends Task {
 	constructor() {
-		super()
-		this.experience = new Experience()
+		super('computer')
 		this.scene = this.experience.scene
 		this.debug = this.experience.debug
 		this.camera = this.experience.camera // Get the camera for projection
@@ -36,9 +35,7 @@ export default class Computer extends Component {
 		this._graphActivity.on('end', () => {
 			this._graphActivity.hide()
 			this._graphActivity.reset()
-			this.trigger('task:complete', [this._graphActivity.score])
-			this.isPlaying = false
-			this.isShowed = false
+			this.complete(this._graphActivity.score)
 		})
 
 		this.sizes.on('resize', this.resize.bind(this))
@@ -73,37 +70,31 @@ export default class Computer extends Component {
 	}
 
 	_handleMouseClick = () => {
-		if (this.isShowed) {
-			this.playTask()
-		}
+		if (this.isShowed) this.play()
 	}
 
 	_handleMouseEnter = () => {
-		if (this.isShowed && !this.isPlaying) document.documentElement.style.cursor = 'pointer'
+		if (this.isShowed) document.documentElement.style.cursor = 'pointer'
 	}
 
 	_handleMouseLeave = () => {
 		document.documentElement.style.cursor = ''
 	}
 
-	showTask() {
+	onShow() {
 		//TODO: Show random task
-		this.isShowed = true
 		this._graphActivity.showTask()
 	}
 
-	playTask(side) {
-		this.isShowed = false
-		this.isPlaying = true
-		this._graphActivity.playTask(side)
+	onPlay() {
+		document.documentElement.style.cursor = ''
+		this._graphActivity.playTask()
 	}
 
 	/** Back to idle immediately: no notification, no activity on screen. */
-	reset() {
+	onReset() {
 		this._graphActivity.reset()
 		document.documentElement.style.cursor = ''
-		this.isPlaying = false
-		this.isShowed = false
 	}
 
 	_createMaterial() {
@@ -177,7 +168,7 @@ export default class Computer extends Component {
 		return screenPoint
 	}
 
-	update() {
+	onUpdate() {
 		this._graphActivity.update()
 	}
 

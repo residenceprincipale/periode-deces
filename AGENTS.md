@@ -122,21 +122,22 @@ public/                 # models/*.glb (Draco), textures/, audio/, draco/
 docs/ART_PIPELINE.md    # how models/bakes are made and what names the code expects
 ```
 
-### The task contract (informal today; T-104 makes it a base class)
+### The Task base class (`core/Task.js`)
 
-Every gameplay task is a `Component` that `Main` pushes into `this.tasks` (random spawner) or `this.focusTasks` (colleague-style interruptions):
+Every gameplay task extends `Task` (which extends `Component`). `Main` keeps spawnable tasks in `this.tasks`, colleague-style interruptions in `this.focusTasks`, and both in `this._allTasks` (updated every frame, reset together, scored together).
 
-```js
-task.isShowed   // bool: task is "calling" for attention (blinking, ringing, notification)
-task.isPlaying  // bool: player is currently doing it
-task.showTask() // start the attention-grabbing state
-task.playTask() // enter the interactive state (Fan calls it from showTask directly)
-task.trigger('task:complete', [score])   // when done; Main adds score
-task.reset()    // back to idle immediately (no tween, no audio, no listeners). Main._reset() calls it on every task
-task.update()   // optional, called by Main.update() each frame (wired by hand per component)
+```
+idle ──show({ patience })──▶ showing ──play()──▶ playing ──complete(reward) / fail(reward)──▶ idle
+                               └── patience runs out ──▶ miss() ──▶ idle
+reset() from any state ──▶ idle, silently
 ```
 
-`Main._randomTasks()` runs a `setInterval` every 5 s that picks a random task and shows it if it's idle. It has no timeout, penalty, cap or difficulty ramp yet (T-101/T-103).
+- **Public API** (called by Main/input): `show({ patience })`, `play()`, `complete(reward)`, `fail(reward)`, `miss()`, `reset()`, `addPatience(seconds)`, `update(deltaSeconds)`.
+- **State getters:** `state`, `isIdle`, `isShowed`, `isPlaying`, `urgency` (0 → 1 while showing), `taskId` (the `game-settings.json` key; not `id`, which three.js reserves).
+- **Events:** `task:show`, `task:play`, `task:complete` [reward, task], `task:fail` [reward, task], `task:miss` [task].
+- **Subclasses only override hooks:** `onShow()`, `onPlay()`, `onEnd()` (after complete/fail), `onMiss()` (defaults to `onReset('showing')`), `onReset(previousState)`, `onUpdate(delta)`. Never assign `state` yourself.
+- The patience timer only runs while **showing**: once the player engages (`play()`), the task can't be missed. The fan is the exception: it stays `showing` while you crank and uses `addPatience()`.
+- Main's `update()` passes the frame time in seconds, capped at 0.25 s per frame.
 
 ### Conventions
 

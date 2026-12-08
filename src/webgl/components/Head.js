@@ -1,15 +1,14 @@
-import Experience from 'core/Experience.js'
 import gsap from 'gsap'
-import Component from 'core/Component.js'
+import Task from 'core/Task.js'
 import { isContinueKey } from '@/webgl/utils/keyboardControls.js'
 
 const IDLE_Y = 2
 const TALKING_Y = 2.8
 
-export default class Head extends Component {
+// The colleague pops over the cubicle wall and talks. He starts talking as soon as he shows up.
+export default class Head extends Task {
 	constructor() {
-		super()
-		this.experience = new Experience()
+		super('head')
 		this.scene = this.experience.scene
 		this.debug = this.experience.debug
 
@@ -28,8 +27,11 @@ export default class Head extends Component {
 		this.add(this.mesh)
 	}
 
-	playTask() {
-		this.isPlaying = true
+	show(options) {
+		return super.show(options) && this.play()
+	}
+
+	onPlay() {
 		this.experience.camera.headAnimation()
 
 		this._riseTween = gsap.to(this.mesh.position, {
@@ -66,8 +68,7 @@ export default class Head extends Component {
 		gsap.to(this.mesh.position, { y: IDLE_Y })
 		gsap.to(this.mesh.rotation, { x: 0 })
 		this.experience.camera.resetAnimation()
-		this.isPlaying = false
-		this.trigger('task:complete')
+		this.complete(0)
 	}
 
 	_stopTalking() {
@@ -79,17 +80,15 @@ export default class Head extends Component {
 	}
 
 	/** Back below the cubicle wall immediately, no dialogue. */
-	reset() {
-		const wasPlaying = this.isPlaying
+	onReset(previousState) {
 		this._stopTalking()
 		gsap.killTweensOf([this.mesh.position, this.mesh.rotation])
 		this.mesh.position.y = IDLE_Y
 		this.mesh.rotation.x = 0
 
-		if (wasPlaying) {
+		if (previousState === 'playing') {
 			this.experience.subtitlesManager.reset()
 			this.experience.camera.resetAnimation()
 		}
-		this.isPlaying = false
 	}
 }

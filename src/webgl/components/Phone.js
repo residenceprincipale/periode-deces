@@ -1,18 +1,19 @@
 import Experience from 'core/Experience.js'
 import { gsap } from 'gsap'
 import { MeshBasicMaterial, Vector2 } from 'three/webgpu'
-import Component from 'core/Component.js'
+import Task from 'core/Task.js'
 import Bubble from './Bubble'
 import gameSettings from '@/game-settings.json'
 
-const SETTINGS = gameSettings.tasks.phone
 import { isContinueKey } from '@/webgl/utils/keyboardControls.js'
 
-export default class Phone extends Component {
-	constructor() {
-		super()
+const SETTINGS = gameSettings.tasks.phone
 
-		this.experience = new Experience()
+// A client calls: click the ringing phone, then talk (Space) and pass the QTE.
+export default class Phone extends Task {
+	constructor() {
+		super('phone')
+
 		this.scene = this.experience.scene
 		this.camera = this.experience.camera.instance
 		this.resources = this.scene.resources
@@ -72,30 +73,26 @@ export default class Phone extends Component {
 	}
 
 	_handleMouseClick = () => {
-		if (!this.isShowed || this.isPlaying) return
-		this.playTask()
+		if (this.isShowed) this.play()
 	}
 
 	_handleMouseEnter = () => {
-		if (this.isShowed && !this.isPlaying) this.experience.canvas.style.cursor = 'pointer'
+		if (this.isShowed) this.experience.canvas.style.cursor = 'pointer'
 	}
 
 	_handleMouseLeave = () => {
 		this.experience.canvas.style.cursor = ''
 	}
 
-	/**
-	 * Activate the CTA of the call (ringing)
-	 */
-	showTask() {
-		this.isShowed = true
+	/** Ringing */
+	onShow() {
 		this._shakeAnim.play()
 		this.calling.volume = 0.2
 		this.calling.play().catch(() => {}) // rejected if reset() pauses it before it starts
 	}
 
-	playTask() {
-		this.isPlaying = true
+	onPlay() {
+		this.experience.canvas.style.cursor = ''
 		this._shakeAnim.pause()
 		this.calling.pause()
 		this._answerAnim.play(0)
@@ -114,9 +111,9 @@ export default class Phone extends Component {
 		this._stopListening()
 		this._bubble.hide()
 		this._resetAnim.play(0)
-		this.isPlaying = false
-		this.isShowed = false
-		this.trigger('task:complete', [qteFailed ? this.errorScore : this.score])
+		// Failed QTE = client not convinced: the call ends, smaller reward
+		if (qteFailed) this.fail(this.errorScore)
+		else this.complete(this.score)
 	}
 
 	_stopListening() {
@@ -125,9 +122,9 @@ export default class Phone extends Component {
 	}
 
 	/** Back to idle immediately: no ringing, handset on its base, no dialogue. */
-	reset() {
+	onReset(previousState) {
 		this._stopListening()
-		if (this.isPlaying) this.experience.subtitlesManager.reset()
+		if (previousState === 'playing') this.experience.subtitlesManager.reset()
 
 		this._shakeAnim.pause()
 		this._answerAnim.pause()
@@ -142,8 +139,6 @@ export default class Phone extends Component {
 
 		this._bubble.reset()
 		this.experience.canvas.style.cursor = ''
-		this.isPlaying = false
-		this.isShowed = false
 	}
 
 	_createAnswerAnim() {

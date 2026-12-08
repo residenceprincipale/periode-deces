@@ -1,15 +1,16 @@
 import Experience from 'core/Experience.js'
 import { MathUtils, MeshBasicMaterial } from 'three/webgpu'
-import Component from '../core/Component'
+import Task from 'core/Task.js'
 import { gsap } from 'gsap'
 import gameSettings from '@/game-settings.json'
 
 const SETTINGS = gameSettings.tasks.fan
 
-export default class Fan extends Component {
+// The hand-crank fan cools the overheating server: while it's 'showing', drag the blades
+// SETTINGS.turns full turns. It never enters 'playing': cranking is the task.
+export default class Fan extends Task {
 	constructor() {
-		super()
-		this.experience = new Experience()
+		super('fan')
 		this.scene = this.experience.scene
 		this.debug = this.experience.debug
 
@@ -18,6 +19,7 @@ export default class Fan extends Component {
 
 		this._helixDirection = 0
 		this._targetRotation = 0
+		this._startRotation = 0
 		this.score = SETTINGS.reward
 		this._createListeners()
 	}
@@ -52,7 +54,7 @@ export default class Fan extends Component {
 	}
 
 	_handleHelixMouseEnter = () => {
-		if (!this.isPlaying) return
+		if (!this.isShowed) return
 		this.experience.canvas.style.cursor = 'grab'
 	}
 
@@ -61,12 +63,12 @@ export default class Fan extends Component {
 	}
 
 	_handleHelixMouseDown = () => {
-		if (!this.isPlaying) return
+		if (!this.isShowed) return
 		this.experience.canvas.style.cursor = 'grabbing'
 	}
 
 	_handleHelixDrag = (event) => {
-		if (!this.isPlaying) return
+		if (!this.isShowed) return
 		const deltaX = event.mouseEvent.movementX
 		const deltaY = event.mouseEvent.movementY
 		const angleDelta = Math.abs(deltaX) * 0.015 + Math.abs(deltaY) * 0.015
@@ -79,17 +81,13 @@ export default class Fan extends Component {
 		}
 		this._targetRotation += angleDelta * this._helixDirection
 
-		if (Math.abs(this._targetRotation) > Math.PI * 2 * SETTINGS.turns) {
-			this.showTaskTl?.kill()
-			this.witness.material.color.set(0xffffff)
-			this.isPlaying = false
-			this.isShowed = false
-			this._helixDirection = 0
+		if (this.progress >= 1) this.complete(this.score)
+	}
 
-			this._normalizeTimeout = setTimeout(() => this._normalizeRotation(), 1000)
-
-			this.trigger('task:complete', [this.score])
-		}
+	/** 0 → 1: share of the required turns done since the task appeared */
+	get progress() {
+		if (!this.isShowed) return 0
+		return Math.abs(this._targetRotation - this._startRotation) / (Math.PI * 2 * SETTINGS.turns)
 	}
 
 	_createListeners() {
@@ -100,19 +98,26 @@ export default class Fan extends Component {
 		this.helix.addEventListener('drag', this._handleHelixDrag)
 	}
 
-	playTask() {
-		this.isPlaying = true
-	}
-
-	showTask() {
-		this.isShowed = true
+	onShow() {
+		this._startRotation = this._targetRotation
 		this.showTaskTl = gsap.to(this.witness.material.color, {
 			r: 100,
 			duration: 0.5,
 			repeat: -1,
 			yoyo: true,
 		})
-		this.playTask()
+	}
+
+	onEnd() {
+		this._stopWarning()
+		this._normalizeTimeout = setTimeout(() => this._normalizeRotation(), 1000)
+	}
+
+	_stopWarning() {
+		this.showTaskTl?.kill()
+		this.witness.material.color.set(0xffffff)
+		this._helixDirection = 0
+		this.experience.canvas.style.cursor = ''
 	}
 
 	// Keep the angle small so the lerp doesn't spin the blades back through every past turn
@@ -122,18 +127,13 @@ export default class Fan extends Component {
 	}
 
 	/** Back to idle immediately: light off, not interactive. */
-	reset() {
+	onReset() {
 		clearTimeout(this._normalizeTimeout)
-		this.showTaskTl?.kill()
-		this.witness.material.color.set(0xffffff)
-		this._helixDirection = 0
+		this._stopWarning()
 		this._normalizeRotation()
-		this.experience.canvas.style.cursor = ''
-		this.isPlaying = false
-		this.isShowed = false
 	}
 
-	update() {
+	onUpdate() {
 		this.helix.rotation.x = MathUtils.lerp(this.helix.rotation.x, -this._targetRotation, 0.01 * this.experience.time.delta)
 	}
 

@@ -45,12 +45,13 @@ export default class Main {
 		this._scoreElement = document.querySelector('.score')
 		this._setScore(0)
 
-		const handleComplete = (score = 0) => {
-			this._setScore(this._score + score)
+		const handleReward = (reward = 0) => {
+			this._setScore(this._score + reward)
 		}
 
-		this.tasks.forEach((task) => {
-			task.on('task:complete', handleComplete)
+		this._allTasks.forEach((task) => {
+			task.on('task:complete', handleReward)
+			task.on('task:fail', handleReward)
 		})
 	}
 
@@ -64,8 +65,7 @@ export default class Main {
 		this._startTimeline?.kill()
 		gsap.set(this._dayPanelElement, { autoAlpha: 0 })
 		this._stopSpawning()
-		this.tasks.forEach((task) => task.reset())
-		this.focusTasks.forEach((task) => task.reset())
+		this._allTasks.forEach((task) => task.reset())
 		this.experience.subtitlesManager.reset()
 		this._setScore(0)
 
@@ -104,15 +104,18 @@ export default class Main {
 		this.scene.add(this.phone)
 		this.tasks.push(this.phone)
 
+		/** every Task (spawnable + focus), for update/reset/score */
+		this._allTasks = [...this.tasks, ...this.focusTasks]
+
 		if (this.experience.debug.active) this._setDebugEvents()
 	}
 
 	_setDebugEvents() {
 		this.experience.debug.setEventsFolder([
-			{ title: 'Fan', start: () => this.fan.showTask() },
-			{ title: 'Graph', start: () => this.computer.playTask() },
-			{ title: 'Phone', start: () => this.phone.playTask() },
-			{ title: 'Head', start: () => this.head.playTask() },
+			{ title: 'Fan', start: () => this.fan.show() },
+			{ title: 'Graph', start: () => this.computer.show() && this.computer.play() },
+			{ title: 'Phone', start: () => this.phone.show() },
+			{ title: 'Head', start: () => this.head.show() },
 			{ title: 'Game over', start: () => this._playGameOverAnimation() },
 			{ title: 'Reset', start: () => this._reset() },
 		])
@@ -124,9 +127,7 @@ export default class Main {
 			const randomIndex = Math.floor(Math.random() * this.tasks.length)
 			const randomTask = this.tasks[randomIndex]
 
-			if (randomTask.isPlaying || randomTask.isShowed) return
-			randomTask.showTask()
-
+			randomTask.show()
 		}, timeout)
 	}
 
@@ -138,14 +139,14 @@ export default class Main {
 	_randomFocusTasks = (timeout = gameSettings.tasks.head.everySecondsStart * 1000) => {
 		let randomTask
 		const repeat = () => {
-			if (this.tasks.find((task) => task.mesh.name === 'phone').isPlaying) {
+			if (this.phone.isPlaying) {
 				//prevent subtitle conflict
 				setTimeout(this._randomFocusTasks, timeout)
 				return
 			}
 			const randomIndex = Math.floor(Math.random() * this.focusTasks.length)
 			randomTask = this.focusTasks[randomIndex]
-			randomTask.playTask()
+			randomTask.show()
 		}
 
 		const handleComplete = () => {
@@ -209,8 +210,9 @@ export default class Main {
 	}
 
 	update() {
-		if (this.fan) this.fan.update()
-		if (this.wallFan?.update) this.wallFan.update()
-		if (this.computer) this.computer.update()
+		// Frame time in seconds, clamped so a background tab doesn't skip whole timers at once
+		const delta = Math.min(this.experience.time.delta / 1000, 0.25)
+		this._allTasks?.forEach((task) => task.update(delta))
+		this.wallFan?.update?.()
 	}
 }
