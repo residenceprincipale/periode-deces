@@ -74,7 +74,7 @@ bun install
 bun run dev          # vite on port 3000, root = src/
 ```
 
-- `http://localhost:3000/#debug` enables debug mode. It adds the three.js Inspector, a "Project" parameters panel, a **Save** button that writes tweaked values back into `*/settings.js` files (via a dev-only Vite middleware in `vite.config.js`), and an **Events** folder to trigger each task by hand.
+- `http://localhost:3000/#debug` enables debug mode. It adds the three.js Inspector, a "Project" parameters panel, a **Save** button that writes tweaked values back into `*/settings.js` files (via a dev-only Vite middleware in `vite.config.js`), and an **Events** folder to trigger each task by hand. Clicking in the panel hands the keyboard straight back to the game (`Debug._keepKeyboardForTheGame`); typing in its text/number fields never reaches the game.
 - `?scene=main` picks a scene (`src/webgl/scenes/config.js`). Only `main` (the game) exists; the old sandboxes were removed in T-302.
 - `window.experience` is exposed globally for console poking. Example: `experience.activeScene.phone.showTask()`.
 - Controls: **Space/Enter** = menus, **Space** = talk (phone; a centered "ESPACE Passer / Continuer / Raccrocher" prompt shows when) and nod (colleague), **Z E R** = phone QTE (shown as keycaps, in shuffled order), **↑/↓** = graph and mail, **→** (hold) = fast-forward the graph, **Enter** = send the mail, **Échap** or a click on ✕ = close an ad, **mouse drag** = fan, **click** = answer phone or open computer alert, **M** = mute.
