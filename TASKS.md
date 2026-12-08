@@ -279,8 +279,9 @@ Status: ready · Priority: P3 · Role: dev
 - [ ] keep one lockfile (`bun.lock` and `package-lock.json` both exist; ask which tool the team uses)
 
 ### T-305 · Consistent cursor handling
-Status: ready · Priority: P3 · Role: dev
+Status: done · Priority: P3 · Role: dev
 Fan and Phone set `canvas.style.cursor`, Computer sets `document.documentElement.style.cursor`. Unify them so hover cursors don't get stuck.
+Notes (shipped): `utils/cursor.js` → `setCursor(this, 'pointer')` / `clearCursor(this)`, on `<html>`. Only the component that set a cursor can clear it.
 
 ### T-306 · Resolution-independent `.bubble` and overlays
 Status: ready · Priority: P3 · Role: dev

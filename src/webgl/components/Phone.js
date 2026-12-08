@@ -7,6 +7,7 @@ import gameSettings from '@/game-settings.json'
 
 import { isContinueKey } from '@/webgl/utils/keyboardControls.js'
 import { floatingText } from '@/webgl/utils/screen.js'
+import { setCursor, clearCursor } from '@/webgl/utils/cursor.js'
 
 const SETTINGS = gameSettings.tasks.phone
 
@@ -81,11 +82,11 @@ export default class Phone extends Task {
 	}
 
 	_handleMouseEnter = () => {
-		if (this.isShowed) this.experience.canvas.style.cursor = 'pointer'
+		if (this.isShowed) setCursor(this, 'pointer')
 	}
 
 	_handleMouseLeave = () => {
-		this.experience.canvas.style.cursor = ''
+		clearCursor(this)
 	}
 
 	/** Ringing */
@@ -96,7 +97,7 @@ export default class Phone extends Task {
 	}
 
 	onPlay() {
-		this.experience.canvas.style.cursor = ''
+		clearCursor(this)
 		this._shakeAnim.pause()
 		this.calling.pause()
 		this._answerAnim.play(0)
@@ -156,7 +157,7 @@ export default class Phone extends Task {
 		}
 
 		this._bubble.reset()
-		this.experience.canvas.style.cursor = ''
+		clearCursor(this)
 	}
 
 	_createAnswerAnim() {

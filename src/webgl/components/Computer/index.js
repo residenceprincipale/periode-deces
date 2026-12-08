@@ -4,6 +4,7 @@ import { BoxGeometry, Mesh, MeshBasicMaterial, Object3D, Vector3 } from 'three/w
 import { CSS3DObject } from 'three/addons/renderers/CSS3DRenderer.js'
 import Graph from './activities/Graph'
 import Mail from './activities/Mail'
+import { setCursor, clearCursor } from '@/webgl/utils/cursor.js'
 
 // Native screen is 300×166 (2× the old 150×83 layout). Halve CSS3D scale to keep the same world size.
 const SCREEN_CSS3D_SCALE = 0.00525
@@ -83,11 +84,11 @@ export default class Computer extends Task {
 	}
 
 	_handleMouseEnter = () => {
-		if (this.isShowed) document.documentElement.style.cursor = 'pointer'
+		if (this.isShowed) setCursor(this, 'pointer')
 	}
 
 	_handleMouseLeave = () => {
-		document.documentElement.style.cursor = ''
+		clearCursor(this)
 	}
 
 	/** Which app pops a notification: the graph, or (once unlocked) a coin flip with the mail */
@@ -98,20 +99,20 @@ export default class Computer extends Task {
 	}
 
 	onPlay() {
-		document.documentElement.style.cursor = ''
+		clearCursor(this)
 		this._activity.playTask()
 	}
 
 	/** The notification flashes red ("opportunité manquée") then disappears */
 	onMiss() {
-		document.documentElement.style.cursor = ''
+		clearCursor(this)
 		this._activity.missTask()
 	}
 
 	/** Back to idle immediately: no notification, no activity on screen. */
 	onReset() {
 		Object.values(this._activities).forEach((activity) => activity.reset())
-		document.documentElement.style.cursor = ''
+		clearCursor(this)
 	}
 
 	_createMaterial() {

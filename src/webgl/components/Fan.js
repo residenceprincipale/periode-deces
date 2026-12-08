@@ -3,6 +3,7 @@ import { MathUtils, MeshBasicMaterial, Vector3 } from 'three/webgpu'
 import Task from 'core/Task.js'
 import { gsap } from 'gsap'
 import gameSettings from '@/game-settings.json'
+import { setCursor, clearCursor } from '@/webgl/utils/cursor.js'
 
 const SETTINGS = gameSettings.tasks.fan
 
@@ -55,16 +56,16 @@ export default class Fan extends Task {
 
 	_handleHelixMouseEnter = () => {
 		if (!this.isShowed) return
-		this.experience.canvas.style.cursor = 'grab'
+		setCursor(this, 'grab')
 	}
 
 	_handleHelixMouseLeave = () => {
-		this.experience.canvas.style.cursor = ''
+		clearCursor(this)
 	}
 
 	_handleHelixMouseDown = () => {
 		if (!this.isShowed) return
-		this.experience.canvas.style.cursor = 'grabbing'
+		setCursor(this, 'grabbing')
 	}
 
 	_handleHelixDrag = (event) => {
@@ -132,7 +133,7 @@ export default class Fan extends Task {
 		this.showTaskTl?.kill()
 		this.witness.material.color.set(0xffffff)
 		this._helixDirection = 0
-		this.experience.canvas.style.cursor = ''
+		clearCursor(this)
 	}
 
 	// Keep the angle small so the lerp doesn't spin the blades back through every past turn
