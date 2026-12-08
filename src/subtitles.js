@@ -50,6 +50,23 @@ export const colleagueReactions = {
 	vexed: 'Bon. Je vais en parler au N+1.',
 }
 
+/**
+ * End-of-day "évaluation de performance" on the JOUR N panel (Main._startDay). Two are picked at random.
+ * `s` = yesterday's stats: { complete, fail, miss, earned, phone, fan, computer, head } (counts of completed tasks per type).
+ */
+export const dayReviewLines = [
+	(s) => `Synergies créées : ${s.complete}`,
+	(s) => `Clients accompagnés vers la sortie : ${s.phone}`,
+	(s) => `Serveurs sauvés : ${s.fan} (dont 0 par conviction)`,
+	() => 'Mails lus : 0 %',
+	(s) => `Opportunités de croissance manquées : ${s.miss}`,
+	(s) => `Écoute active du collègue : ${s.head ? 'exemplaire' : 'à challenger'}`,
+	(s) => `Courbes optimisées : ${s.computer}`,
+	(s) => `K€ par pause café : ${Math.round(s.earned / 3)}`,
+	(s) => `Axes d’amélioration identifiés : ${s.miss + s.fail}`,
+	(s) => `Niveau d’alignement stratégique : ${s.miss ? 'perfectible' : 'disruptif'}`,
+]
+
 export default {
 	client: {
 		where: bubbleTextElement,

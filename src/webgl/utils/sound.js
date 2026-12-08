@@ -38,3 +38,21 @@ export function noise({ duration = 0.6, volume = 0.12 } = {}) {
 	source.connect(gain).connect(ctx.destination)
 	source.start()
 }
+
+/** Ka-ching: two quick bright notes (task completed with a reward). */
+export function coin() {
+	beep({ frequency: 988, duration: 0.08, volume: 0.035 })
+	setTimeout(() => beep({ frequency: 1319, duration: 0.22, volume: 0.035 }), 70)
+}
+
+/** Dull low hit (task missed or failed). */
+export function thud() {
+	beep({ frequency: 110, duration: 0.25, type: 'triangle', volume: 0.12 })
+}
+
+/** Short cheap "JOUR X" fanfare: rising arpeggio. */
+export function fanfare() {
+	;[523, 659, 784, 1047].forEach((frequency, i) => {
+		setTimeout(() => beep({ frequency, duration: i === 3 ? 0.35 : 0.1, volume: 0.03 }), i * 110)
+	})
+}

@@ -3,7 +3,9 @@
 		"duration": 60,
 		"clockStart": 9,
 		"clockEnd": 18,
-		"endGrace": 8
+		"endGrace": 8,
+		"panelHold": 1.5,
+		"panelHoldWithReview": 3
 	},
 	"spawn": {
 		"firstDelay": 1.5,

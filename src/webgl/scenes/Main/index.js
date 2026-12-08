@@ -15,6 +15,8 @@ import gameSettings from '@/game-settings.json'
 import TaskTimers from 'components/TaskTimers.js'
 import Hud from './Hud.js'
 import { floatingText } from 'utils/screen.js'
+import { coin, fanfare, thud } from 'utils/sound.js'
+import { dayReviewLines } from '@/subtitles.js'
 import * as difficulty from './difficulty.js'
 
 /**
@@ -44,6 +46,8 @@ export default class Main {
 		this._dayPanelElement = document.getElementById('day-panel')
 		this._dayCounterElement = document.getElementById('day-counter')
 		this._dayKeElement = document.getElementById('ke-counter')
+		this._dayReviewElement = document.querySelector('.day-review')
+		this._dayReviewLinesElement = document.querySelector('.day-review__lines')
 		this._gameOverElement = document.getElementById('gameover')
 		this._gameOverKeElement = document.getElementById('gameover-ke')
 		this._gameOverDayElement = document.getElementById('gameover-day')
@@ -55,6 +59,7 @@ export default class Main {
 		this._createSceneComponents()
 		this._createScore()
 		this._createSatisfaction()
+		this._createJuice()
 		this._bindMenuControls()
 		this._updateClock(0)
 
@@ -133,6 +138,46 @@ export default class Main {
 		})
 	}
 
+	/** Feedback that isn't gameplay: shake + thud on bad outcomes, ka-ching on rewards, per-day stats for the review */
+	_createJuice() {
+		const camera = this.experience.camera
+		this._resetDayStats()
+
+		this._allTasks.forEach((task) => {
+			task.on('task:miss', () => {
+				this._dayStats.miss++
+				camera.shake(0.06)
+				thud()
+			})
+			task.on('task:fail', (reward) => {
+				this._dayStats.fail++
+				camera.shake(0.03)
+				if (reward > 0) coin()
+				else thud()
+			})
+			task.on('task:complete', (reward) => {
+				this._dayStats.complete++
+				this._dayStats[task.taskId] = (this._dayStats[task.taskId] || 0) + 1
+				if (reward > 0) coin()
+			})
+		})
+	}
+
+	_resetDayStats() {
+		this._dayStats = { complete: 0, fail: 0, miss: 0, phone: 0, fan: 0, computer: 0, head: 0 }
+	}
+
+	/** Two random absurd KPIs about the day that just ended ('' on day 1) */
+	_dayReview(day) {
+		if (day <= 1) return ''
+		const stats = { ...this._dayStats, earned: this._dayEarned }
+		return [...dayReviewLines]
+			.sort(() => Math.random() - 0.5)
+			.slice(0, 2)
+			.map((line) => line(stats))
+			.join('<br>')
+	}
+
 	_setScore(score, gained = 0) {
 		this._score = score
 		this.hud.setScore(score, gained)
@@ -194,6 +239,12 @@ export default class Main {
 	}
 
 	_startDay(day) {
+		// Review of the day that just ended, before its stats are reset
+		const review = this._dayReview(day)
+		this._dayReviewLinesElement.innerHTML = review
+		this._dayReviewElement.classList.toggle('is-empty', !review)
+		this._resetDayStats()
+
 		this._phase = 'intro'
 		this._day = day
 		this._dayTime = 0
@@ -207,8 +258,13 @@ export default class Main {
 
 		this._dayTimeline = gsap
 			.timeline()
+			.call(fanfare)
 			.to(this._dayPanelElement, { autoAlpha: 1, duration: 0.25, ease: 'sine.inOut' })
-			.to(this._dayPanelElement, { autoAlpha: 0, duration: 0.25, ease: 'sine.inOut' }, '+=1.5')
+			.to(
+				this._dayPanelElement,
+				{ autoAlpha: 0, duration: 0.25, ease: 'sine.inOut' },
+				`+=${review ? gameSettings.day.panelHoldWithReview : gameSettings.day.panelHold}`,
+			)
 			.call(() => {
 				this._phase = 'work'
 				this._spawnTimer = gameSettings.spawn.firstDelay

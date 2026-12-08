@@ -186,6 +186,7 @@ Per-day values follow `start × factor^(day − 1)`, clamped to the `min`.
 |---|---|
 | `day.duration` | real seconds in one work day |
 | `day.clockStart` / `day.clockEnd` | hours shown on the monitor clock at the start/end of the day (9 → 18) |
+| `day.panelHold` / `panelHoldWithReview` | seconds the "JOUR N" panel stays up (longer from day 2, when it shows yesterday's "évaluation de performance") |
 | `day.endGrace` | after the clock hits `clockEnd`, max seconds to let an in-progress task finish before the day ends anyway |
 | `spawn.firstDelay` | seconds before the first task of a day |
 | `spawn.intervalStart` / `intervalFactorPerDay` / `intervalMin` | seconds between two task spawns, shrinking each day |

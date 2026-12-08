@@ -230,8 +230,9 @@ Done when:
 - [ ] works with the current desk model; switches to A-003 when it exists
 
 ### T-205 · Juice pass
-Status: ready · Priority: P2 · Role: dev
+Status: done · Priority: P2 · Role: dev
 Goal: screen shake on misses, a ka-ching on completion, the phone cord swinging, a short "JOUR X" fanfare. Add an end-of-day "évaluation de performance" line on the day panel with an absurd KPI ("Synergies créées : 3", "Mails lus : 0 %").
+Notes (shipped): miss = camera shake + thud, fail = smaller shake, any reward = ka-ching, day panel = fanfare (all synthesized in `utils/sound.js`). From day 2 the JOUR panel shows two random "Évaluation de performance" lines about yesterday (`dayReviewLines` in `src/subtitles.js`, stats tracked in `Main._createJuice`). `Camera.shake()` moves the camera group on x. Not done: the phone cord swing (the cord isn't a separate mesh; needs art). The day panel titles now scale with the viewport.
 
 ### T-206 · The screen degrades as satisfaction drops
 Status: ready · Priority: P2 · Role: dev · Depends on: T-108
