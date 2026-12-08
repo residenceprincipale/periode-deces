@@ -748,3 +748,21 @@ body {
 	padding: 0 10px;
 	box-shadow: 3px 3px 0 #150f00;
 }
+
+/* Live clock covering the baked one on the taskbar (wallpaper.png, bottom-right) */
+.screen-clock {
+	position: absolute;
+	right: 0;
+	bottom: 0;
+	z-index: 2;
+	width: 30px;
+	height: 15px;
+	display: grid;
+	place-items: center;
+	font-family: VT323, monospace;
+	font-size: 11px;
+	line-height: 1;
+	color: white;
+	background-color: #1d180a;
+	pointer-events: none;
+}

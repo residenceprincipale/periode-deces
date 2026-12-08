@@ -73,7 +73,8 @@ export default class Phone extends Task {
 	}
 
 	_handleMouseClick = () => {
-		if (this.isShowed) this.play()
+		// Can't pick up while the colleague is talking to you
+		if (this.isShowed && !this.experience.subtitlesManager.isBusy) this.play()
 	}
 
 	_handleMouseEnter = () => {

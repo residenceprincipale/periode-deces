@@ -62,7 +62,7 @@ The game is a playable **prototype**, not a full game loop yet.
 | Task: **Phone** client call with QTE | ✅ works (Space to talk, Z/E/R keycaps for the QTE; a failed QTE pays less) |
 | **Colleague** interruption | ⚠️ works alone, but its spawner is commented out |
 | Mail / Zoom computer activities | ❌ empty stubs |
-| Day progression, difficulty curve, missed-task penalty | ❌ not implemented (HTML/CSS for the day panel exist) |
+| Day cycle (clock 09:00 → 18:00 on the monitor, JOUR N panel), difficulty curve, missed tasks, satisfaction bar | ✅ works (tuned in `src/game-settings.json`) |
 | Game over and restart | ⚠️ restart without reload works, but nothing triggers game over yet (debug Events → "Game over") |
 | Sound | partial: phone ring/talk/hang-up, typewriter blip |
 
@@ -86,7 +86,7 @@ npm run dev          # vite on port 3000, root = src/
 - **GSAP** for all animation. The house style uses `ease: 'steps(10)'` for a choppy retro feel.
 - **Vite 8**, vanilla JS ES modules, no framework or TypeScript. Path aliases: `@` → `src`, plus `webgl`, `core`, `components`, `scenes`, `utils`.
 - **CSS3DRenderer** renders HTML (computer screen UI, speech bubble) in 3D space on top of the WebGPU canvas.
-- Font: VT323 (Google Fonts). Pixel-art UI images live in `public/` and `src/` (root).
+- Font: VT323 (Google Fonts). Pixel-art UI images (screen wallpaper, notifications) live in `public/`.
 
 ## 5. Architecture
 

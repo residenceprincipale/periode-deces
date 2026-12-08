@@ -75,6 +75,6 @@ Renaming any of these breaks the game. The left column is the file, the right is
 
 ## 6. UI art (screens, HUD, overlays)
 
-- The computer screen is HTML rendered in 3D. Its **native size is 300×166 px**, so design screen mockups at that size (or 2× and downscale). Existing assets: `src/wallpaper.png`, `src/graph-*.png`, `src/*-notification.png`, `src/completed.png`.
+- The computer screen is HTML rendered in 3D. Its **native size is 300×166 px**, so design screen mockups at that size (or 2× and downscale). Existing assets: `public/wallpaper.png` (960×540, scaled down), `public/graph-*.png`, `public/*-notification.png`, `public/completed.png`.
 - Overlays (start menu, "JOUR X" panel, game over) are HTML and CSS in `src/index.html` and `src/style.css`. Font: VT323. Palette so far: orange `#fcb637`, near-black `#150f00`, white.
 - Key prompts are drawn as **pixel CSS keycaps** (T-001), not images. If you want sprite keycaps instead, deliver one PNG per key at 64×64 with a pressed variant.

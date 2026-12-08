@@ -16,6 +16,12 @@ import Hud from './Hud.js'
 import { floatingText } from 'utils/screen.js'
 import * as difficulty from './difficulty.js'
 
+/**
+ * The game. Flow (this._phase):
+ *   menu ──Space──▶ intro (JOUR N panel) ──▶ work (clock runs, tasks spawn) ──18:00──▶ closing
+ *   closing (no new tasks, in-progress ones may finish) ──▶ intro of day N+1 …
+ *   satisfaction hits 0 in any phase ──▶ gameover ──Space──▶ intro of day 1
+ */
 export default class Main {
 	constructor() {
 		this.experience = new Experience()
@@ -24,11 +30,8 @@ export default class Main {
 
 		this.tasks = []
 		this.focusTasks = []
+		this._phase = 'menu'
 		this._day = 1
-		this._isSpawning = false
-		this._spawnTimer = 0
-		this._isGameStarted = false
-		this._isGameOver = false
 
 		this.scene.resources.on('ready', () => {
 			this._start()
@@ -38,83 +41,23 @@ export default class Main {
 	_start() {
 		this._startMenuElement = document.getElementById('start-menu')
 		this._dayPanelElement = document.getElementById('day-panel')
+		this._dayCounterElement = document.getElementById('day-counter')
+		this._dayKeElement = document.getElementById('ke-counter')
 		this._gameOverElement = document.getElementById('gameover')
+		this._clockElement = document.querySelector('.screen-clock')
 
 		this.hud = new Hud()
 		this._createSceneComponents()
 		this._createScore()
 		this._createSatisfaction()
 		this._bindMenuControls()
+		this._updateClock(0)
 
 		// Debug: no start menu in the way (Space still starts the game)
 		if (this.experience.debug.active) gsap.set(this._startMenuElement, { autoAlpha: 0 })
 	}
 
-	_createScore() {
-		this._setScore(0)
-
-		const handleReward = (reward = 0, task) => {
-			if (reward <= 0) return
-			this._setScore(this._score + reward, reward)
-			floatingText(task.anchor, `+${reward} K€`, 'gain')
-		}
-
-		this._allTasks.forEach((task) => {
-			task.on('task:complete', handleReward)
-			task.on('task:fail', handleReward)
-		})
-	}
-
-	/** "Satisfaction du N+1": the health bar. 0 = fired. */
-	_createSatisfaction() {
-		const { miss, fail, complete } = gameSettings.satisfaction
-		const onComplete = (_reward, task) =>
-			this._changeSatisfaction(task.taskId === 'head' ? gameSettings.tasks.head.satisfactionOnComplete : complete)
-
-		this._allTasks.forEach((task) => {
-			task.on('task:miss', () => this._changeSatisfaction(miss))
-			task.on('task:fail', () => this._changeSatisfaction(fail))
-			task.on('task:complete', onComplete)
-		})
-		this._setSatisfaction(gameSettings.satisfaction.start)
-	}
-
-	_setSatisfaction(value) {
-		this._satisfaction = Math.max(0, Math.min(100, value))
-		this.hud.setSatisfaction(this._satisfaction, 0)
-	}
-
-	_changeSatisfaction(amount) {
-		if (!this._isGameStarted || this._isGameOver) return
-		this._satisfaction = Math.max(0, Math.min(100, this._satisfaction + amount))
-		this.hud.setSatisfaction(this._satisfaction, amount)
-		if (this._satisfaction <= 0) this._playGameOverAnimation()
-	}
-
-	_setScore(score, gained = 0) {
-		this._score = score
-		this.hud.setScore(score, gained)
-	}
-
-	/** Stop spawning and put every task back to idle. */
-	_reset() {
-		this._startTimeline?.kill()
-		gsap.set(this._dayPanelElement, { autoAlpha: 0 })
-		this._stopSpawning()
-		this._allTasks.forEach((task) => task.reset())
-		this.experience.subtitlesManager.reset()
-		this._setScore(0)
-		this._setSatisfaction(gameSettings.satisfaction.start)
-
-		this._isGameStarted = false
-		this._isGameOver = false
-	}
-
-	_restart() {
-		this._reset()
-		this._isGameStarted = true
-		this._playStartAnimation()
-	}
+	// ─── Scene ────────────────────────────────────────────────────────────────
 
 	_createSceneComponents() {
 		this.background = new Background()
@@ -157,15 +100,139 @@ export default class Main {
 			{ title: 'Graph', start: () => this.computer.show() && this.computer.play() },
 			{ title: 'Phone', start: () => this.phone.show() },
 			{ title: 'Head', start: () => this.head.show() },
-			{ title: 'Game over', start: () => this._playGameOverAnimation() },
-			{ title: 'Reset', start: () => this._reset() },
+			{ title: 'End day', start: () => this._phase === 'work' && this._endDay() },
+			{ title: 'Game over', start: () => this._gameOver() },
 		])
 	}
 
-	_startSpawning() {
-		this._isSpawning = true
-		this._spawnTimer = gameSettings.spawn.firstDelay
+	// ─── Score & satisfaction ─────────────────────────────────────────────────
+
+	_createScore() {
+		this._setScore(0)
+
+		const handleReward = (reward = 0, task) => {
+			if (reward <= 0) return
+			this._dayEarned += reward
+			this._setScore(this._score + reward, reward)
+			floatingText(task.anchor, `+${reward} K€`, 'gain')
+		}
+
+		this._allTasks.forEach((task) => {
+			task.on('task:complete', handleReward)
+			task.on('task:fail', handleReward)
+		})
 	}
+
+	_setScore(score, gained = 0) {
+		this._score = score
+		this.hud.setScore(score, gained)
+	}
+
+	/** "Satisfaction du N+1": the health bar. 0 = fired. */
+	_createSatisfaction() {
+		const { miss, fail, complete } = gameSettings.satisfaction
+		const onComplete = (_reward, task) =>
+			this._changeSatisfaction(task.taskId === 'head' ? gameSettings.tasks.head.satisfactionOnComplete : complete)
+
+		this._allTasks.forEach((task) => {
+			task.on('task:miss', () => this._changeSatisfaction(miss))
+			task.on('task:fail', () => this._changeSatisfaction(fail))
+			task.on('task:complete', onComplete)
+		})
+		this._setSatisfaction(gameSettings.satisfaction.start)
+	}
+
+	_setSatisfaction(value) {
+		this._satisfaction = Math.max(0, Math.min(100, value))
+		this.hud.setSatisfaction(this._satisfaction, 0)
+	}
+
+	_changeSatisfaction(amount) {
+		if (this._phase === 'menu' || this._phase === 'gameover') return
+		this._satisfaction = Math.max(0, Math.min(100, this._satisfaction + amount))
+		this.hud.setSatisfaction(this._satisfaction, amount)
+		if (this._satisfaction <= 0) this._gameOver()
+	}
+
+	// ─── Run & days ───────────────────────────────────────────────────────────
+
+	_bindMenuControls() {
+		const handleStart = (event) => {
+			if (!isContinueKey(event) || this._phase !== 'menu') return
+			removeEventListener('keydown', handleStart)
+			gsap.to(this._startMenuElement, { autoAlpha: 0, duration: 0.5, ease: 'sine.inOut' })
+			this._startRun()
+		}
+
+		addEventListener('keydown', handleStart)
+	}
+
+	/** Fresh run from day 1 */
+	_startRun() {
+		this._clearDesk()
+		this._setScore(0)
+		this._setSatisfaction(gameSettings.satisfaction.start)
+		this._startDay(1)
+	}
+
+	/** Every task back to idle, no dialogue, no pending day animation */
+	_clearDesk() {
+		this._dayTimeline?.kill()
+		this._allTasks.forEach((task) => task.reset())
+		this.experience.subtitlesManager.reset()
+	}
+
+	_startDay(day) {
+		this._phase = 'intro'
+		this._day = day
+		this._dayTime = 0
+		this._dayEarned = 0
+		this._updateClock(0)
+		this.hud.setDay(day)
+		if (day > 1) this._changeSatisfaction(gameSettings.satisfaction.newDay)
+
+		this._dayCounterElement.textContent = day
+		this._dayKeElement.textContent = this._score.toLocaleString('fr-FR')
+
+		this._dayTimeline = gsap
+			.timeline()
+			.to(this._dayPanelElement, { autoAlpha: 1, duration: 0.25, ease: 'sine.inOut' })
+			.to(this._dayPanelElement, { autoAlpha: 0, duration: 0.25, ease: 'sine.inOut' }, '+=1.5')
+			.call(() => {
+				this._phase = 'work'
+				this._spawnTimer = gameSettings.spawn.firstDelay
+				this._colleagueTimer = difficulty.colleagueInterval(day)
+				this.hud.show()
+			})
+	}
+
+	/** 18:00: no new tasks; let what's in progress finish (up to day.endGrace seconds) */
+	_endDay() {
+		this._phase = 'closing'
+		this._closingTime = 0
+		// Tasks still waiting are dropped without penalty: it's home time
+		this.tasks.forEach((task) => task.isShowed && task.reset())
+	}
+
+	_updateClosing(delta) {
+		this._closingTime += delta
+		const busy = this._allTasks.some((task) => !task.isIdle)
+		if (busy && this._closingTime < gameSettings.day.endGrace) return
+
+		this._clearDesk()
+		this._startDay(this._day + 1)
+	}
+
+	_updateClock(dayTime) {
+		const { duration, clockStart, clockEnd } = gameSettings.day
+		const hours = clockStart + (clockEnd - clockStart) * Math.min(1, dayTime / duration)
+		const h = Math.floor(hours)
+		const m = Math.floor(((hours - h) * 60) / 5) * 5 // 5-minute steps
+		const text = `${String(h).padStart(2, '0')}:${String(m).padStart(2, '0')}`
+		if (this._clockElement && this._clockElement.textContent !== text) this._clockElement.textContent = text
+	}
+
+	// ─── Spawning ─────────────────────────────────────────────────────────────
 
 	/** Show one random idle, unlocked task, if the desk isn't already full. */
 	_trySpawn() {
@@ -180,74 +247,32 @@ export default class Main {
 	}
 
 	_updateSpawner(delta) {
-		if (!this._isSpawning) return
 		this._spawnTimer -= delta
 		if (this._spawnTimer > 0) return
 		// Desk full or nothing available: try again shortly
 		this._spawnTimer = this._trySpawn() ? difficulty.spawnInterval(this._day) : 0.5
 	}
 
-	_stopSpawning() {
-		this._isSpawning = false
-	}
+	/** The colleague drops by every few seconds once unlocked, never during a call */
+	_updateColleague(delta) {
+		if (!difficulty.isUnlocked('head', this._day) || !this.head.isIdle) return
+		this._colleagueTimer -= delta
+		if (this._colleagueTimer > 0) return
 
-	_randomFocusTasks = (timeout = gameSettings.tasks.head.everySecondsStart * 1000) => {
-		let randomTask
-		const repeat = () => {
-			if (this.phone.isPlaying) {
-				//prevent subtitle conflict
-				setTimeout(this._randomFocusTasks, timeout)
-				return
-			}
-			const randomIndex = Math.floor(Math.random() * this.focusTasks.length)
-			randomTask = this.focusTasks[randomIndex]
-			randomTask.show()
+		if (this.experience.subtitlesManager.isBusy) {
+			this._colleagueTimer = 1 // someone's on the phone: come back in a second
+			return
 		}
-
-		const handleComplete = () => {
-			setTimeout(repeat, timeout)
-			randomTask.off('task:complete', handleComplete)
-		}
-		setTimeout(repeat, timeout)
+		this.head.show()
+		this._colleagueTimer = difficulty.colleagueInterval(this._day)
 	}
 
-	_bindMenuControls() {
-		const handleStart = (event) => {
-			if (!isContinueKey(event) || this._isGameStarted) return
-			this._isGameStarted = true
-			removeEventListener('keydown', handleStart)
-			this._playStartAnimation()
-		}
+	// ─── Game over ────────────────────────────────────────────────────────────
 
-		addEventListener('keydown', handleStart)
-	}
-
-	_playStartAnimation() {
-		const startTimeline = (this._startTimeline = gsap.timeline())
-
-		startTimeline.to(this._startMenuElement, { autoAlpha: 0, duration: 0.5, ease: 'sine.inOut' }, 0)
-		startTimeline.call(() => this.hud.show(), null, 1.5)
-		startTimeline.to(this._dayPanelElement, { autoAlpha: 1, duration: 0.25, ease: 'sine.inOut' }, 0)
-		startTimeline.to(
-			this._dayPanelElement,
-			{
-				autoAlpha: 0,
-				delay: 0.5,
-				duration: 0.25,
-				ease: 'sine.inOut',
-				onComplete: () => {
-					this._startSpawning()
-					// this._randomFocusTasks()
-				},
-			},
-			1,
-		)
-	}
-
-	_playGameOverAnimation() {
-		if (this._isGameOver) return
-		this._isGameOver = true
-		this._stopSpawning()
+	_gameOver() {
+		if (this._phase === 'gameover' || this._phase === 'menu') return
+		this._phase = 'gameover'
+		this._clearDesk()
 		this.hud.hide()
 
 		gsap.to(this._gameOverElement, {
@@ -259,17 +284,29 @@ export default class Main {
 					if (!isContinueKey(event)) return
 					removeEventListener('keydown', handleKeyDown)
 					gsap.to(this._gameOverElement, { opacity: 0, duration: 0.25, ease: 'sine.inOut' })
-					this._restart()
+					this._startRun()
 				}
 				addEventListener('keydown', handleKeyDown)
 			},
 		})
 	}
 
+	// ─── Loop ─────────────────────────────────────────────────────────────────
+
 	update() {
 		// Frame time in seconds, clamped so a background tab doesn't skip whole timers at once
 		const delta = Math.min(this.experience.time.delta / 1000, 0.25)
-		this._updateSpawner(delta)
+
+		if (this._phase === 'work') {
+			this._dayTime += delta
+			this._updateClock(this._dayTime)
+			this._updateSpawner(delta)
+			this._updateColleague(delta)
+			if (this._dayTime >= gameSettings.day.duration) this._endDay()
+		} else if (this._phase === 'closing') {
+			this._updateClosing(delta)
+		}
+
 		this._allTasks?.forEach((task) => task.update(delta))
 		this._taskTimers?.update()
 		this.wallFan?.update?.()

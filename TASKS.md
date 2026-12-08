@@ -153,14 +153,14 @@ Done when:
 Notes: `scenes/Main/Hud.js`. Sprites are picked up automatically from `public/textures/manager/manager-<1..5>.png` as soon as they exist; the emoji shows while they're missing.
 
 ### T-101 · Endless days and difficulty curve
-Status: ready · Priority: P1 · Role: dev · Depends on: T-100, T-104
+Status: done · Priority: P1 · Role: dev · Depends on: T-100, T-104
 Files: src/game-settings.json, scenes/Main/index.js, index.html (`#day-panel`), Computer screen taskbar clock
 Goal: a day lasts `day.duration` seconds. The monitor taskbar clock runs 09:00 → 18:00. At the end: stop spawning, wait for active tasks to resolve or time out, show the "JOUR X" panel with K€ earned that day, then start the next day. All difficulty values come from `game-settings.json` (`spawn`, `patience`, `unlocks`): the value for day N = `start × factor^(N−1)`, clamped to `min`.
 Done when:
-- [ ] `#day-counter` and `#ke-counter` show real values; the day ramps up visibly
-- [ ] a day 5+ run is clearly harder than day 1
-- [ ] the old `setInterval` spawner is gone; spawning goes through the game time, so it pauses with the game
-Notes: fix the duplicate `id="ke-counter"` (used in both the day panel and game over).
+- [x] `#day-counter` and `#ke-counter` show real values; the day ramps up visibly
+- [x] a day 5+ run is clearly harder than day 1 (spawn interval, patience, max active tasks and unlocks all scale per day)
+- [x] the old `setInterval` spawner is gone; spawning goes through the game time, so it pauses with the game
+Notes: duplicate `id="ke-counter"` fixed (game over uses `#gameover-ke`). `Main` is now a phase machine (`menu → intro → work → closing → intro… / gameover`); debug Events has "End day". Tasks still waiting at 18:00 are dropped without penalty.
 
 ### T-102 · Game over flow and best score
 Status: ready · Priority: P1 · Role: dev · Depends on: T-108, T-003

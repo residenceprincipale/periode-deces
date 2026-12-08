@@ -25,6 +25,11 @@ export class SubtitlesManager extends EventEmitter {
 		this._qteFailed = false
 	}
 
+	/** A dialogue is running: nobody else can talk (phone vs colleague) */
+	get isBusy() {
+		return this._isActive
+	}
+
 	playSubtitle(key) {
 		const subtitle = subtitles[key]
 		if (!subtitle) throw new Error(`subtitle key "${key}" doesn't exist`)
