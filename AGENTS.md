@@ -1,0 +1,180 @@
+# AGENTS.md: project context for AI agents
+
+Read this first. It explains what the game is, what has been decided, how the code is organized, and the conventions to follow.
+
+## 0. Who are you helping? Start here
+
+| The person is a… | Send them to |
+|---|---|
+| **developer** | §2–§7 below, then [TASKS.md](TASKS.md) tasks with `Role: dev` |
+| **designer / 3D artist** (Blender, bakes, UI art) | [docs/ART_PIPELINE.md](docs/ART_PIPELINE.md), then [TASKS.md](TASKS.md) tasks with `Role: design` |
+| **game designer / writer** (tuning, dialogue, jokes) | §1 below, `src/subtitles.js`, `src/game-settings.json` (all tuning values, T-100), tasks with `Role: content` |
+
+If someone asks "what can I do?", list the `ready` tasks matching their role, highest priority first.
+
+---
+
+## 1. The game
+
+**Working title: "Période Décès"** (repo name). It's a pun on *période d'essai* (French for probation period) and *décès* ("death"). The browser tab title is `KPI📈`.
+
+It's a **short satirical web mini-game**, not a story game. The player is a new hire at a fake startup/trading firm, **KP Investment**, stuck at a cluttered desk rendered in low-res, pixelated 3D. Desk objects demand attention at random:
+
+- **Server cooling (the hand-crank fan).** The server next to the desk overheats because the cooling system is cheap, so you crank the fan by hand to ventilate it. That's the joke.
+- **Phone.** A client calls; you pitch them through dialogue and a key-sequence QTE.
+- **Computer.** A "KP Invest" trading alert where you pump the stock line. Mail and Zoom are planned.
+- **Colleague.** He pops his head over the cubicle wall and tells an endless, miserable holiday story. It blocks you while other tasks keep piling up.
+
+Completing tasks earns **K€**. The game runs in **endless days** ("JOUR 1, 2, 3…"). Each day spawns tasks faster, and you get less time to handle each one. Eventually you miss too many and get fired for *"manque d'assertivité"*. Your score is K€ earned and days survived.
+
+**Tone:** dark, absurd satire of startup and finance culture: Wolf of Wall Street posters, crude post-its, banknotes and panties flapping in the wall fan, HR-speak dismissal letters. There's no lesson and no plot. The ending is a **fun game-over animation**: the camera zooms out to reveal you're one of countless identical desks.
+
+**All player-facing text is in French.** Keep new text in French, with the same ironic corporate-jargon tone.
+
+### Decisions (from the owner, 2026-12-08)
+
+| Topic | Decision |
+|---|---|
+| Platform | **Desktop web, keyboard + mouse.** It was originally built for an arcade cabinet (that's why the "A" button prompts exist), and that's no longer the target. |
+| Rendering | three.js `WebGPURenderer`. WebGPU is the target on desktop; three.js's automatic WebGL2 fallback is acceptable, but don't build for it. Any decent laptop should run it. |
+| Mobile | **Later, not now.** A very short WebGL teaser (one or two interactions) that makes people want to play the full game on a computer. Don't add mobile code yet, but avoid choices that make it impossible (see L-001 in TASKS). |
+| Structure | Endless days with a rising difficulty curve; a run ends when you've missed too much. Keep it simple: a mini-game, not a full video game. |
+| Story | None. Satire only. A fun end animation instead of an ending. |
+| Fan task | It cools the server. The server needs much better "it's overheating" feedback (model and code). |
+| Art | 3D models and bakes are made by designers in Blender. Agents do everything that can be done in code. |
+| Approach | **Laziest solution that still feels convincing.** The goal is to finish a polished-feeling mini-game. Reuse existing pieces (subtitles, GSAP, CSS overlays) before building systems. |
+| Health bar | **"Satisfaction du N+1"**: a bar in a top corner with the manager's face, which gets angrier as it drops. At 0 you're fired. |
+| Tuning | Every gameplay number (day length, spawn rate, patience, rewards, satisfaction) lives in one JSON file, `src/game-settings.json`. |
+| Colleague | An obstacle task: he talks on his own and you must "fake listen" by pressing Space when he asks "hein ?". Miss it and he rewinds; miss too often and he complains to the manager. |
+| Game over | Camera zooms out over endless identical cubicles. Last-minute polish, low priority. |
+
+## 2. Current state (2026-12-08, commit `9844c93`)
+
+The game is a playable **prototype**, not a full game loop yet.
+
+| Area | State |
+|---|---|
+| 3D scene (desk, office, props, posters, wall fan with wind shader) | ✅ done, baked textures |
+| Render pipeline (WebGPU, pixelation and posterize post-process, CSS3D overlay) | ✅ done |
+| Start → "JOUR 1" splash → random task loop | ✅ works, but the start menu is hidden by CSS |
+| Task: **Server fan**, drag the blades 4 turns | ✅ works; the server itself has no heat feedback (flat grey box) |
+| Task: **Graph** (KP Invest trading) | ⚠️ works, scoring is fake |
+| Task: **Phone** client call with QTE | ❌ **softlocks** (deleted arcade-button images, keys not wired) |
+| **Colleague** interruption | ⚠️ works alone, but its spawner is commented out |
+| Mail / Zoom computer activities | ❌ empty stubs |
+| Day progression, difficulty curve, missed-task penalty, game over, restart | ❌ not implemented (HTML/CSS for the day panel and game over exist) |
+| Sound | partial: phone ring/talk/hang-up, typewriter blip |
+
+## 3. Running it
+
+```bash
+npm install
+npm run dev          # vite on port 3000, root = src/
+```
+
+- `http://localhost:3000/#debug` enables debug mode. It adds the three.js Inspector, a "Project" parameters panel, a **Save** button that writes tweaked values back into `*/settings.js` files (via a dev-only Vite middleware in `vite.config.js`), and an **Events** folder to trigger each task by hand.
+- `?scene=main|computer|single-cube` picks a scene (`src/webgl/scenes/config.js`). `main` is the game; the others are sandboxes.
+- `window.experience` is exposed globally for console poking. Example: `experience.activeScene.phone.showTask()`.
+- Current controls: **A** = continue/confirm, **↑/↓** = graph, **mouse drag** = fan, **click** = answer phone or open computer alert. T-001 moves the continue key to Space/Enter.
+- `.claude/launch.json` has a `dev` config on port 3011, because port 3000 is often taken on the owner's machine.
+- No tests, no linter script. Prettier config: tabs, single quotes, no semicolons, 120 cols (`.prettierrc`).
+
+## 4. Tech stack
+
+- **three.js r186 with `three/webgpu`.** `vite.config.js` aliases `three` → `three/webgpu`. Custom shaders are written in **TSL** (`three/tsl`), not GLSL. See `WallFan.js` for a TSL example.
+- **GSAP** for all animation. The house style uses `ease: 'steps(10)'` for a choppy retro feel.
+- **Vite 8**, vanilla JS ES modules, no framework or TypeScript. Path aliases: `@` → `src`, plus `webgl`, `core`, `components`, `scenes`, `utils`.
+- **CSS3DRenderer** renders HTML (computer screen UI, speech bubble) in 3D space on top of the WebGPU canvas.
+- Font: VT323 (Google Fonts). Pixel-art UI images live in `public/` and `src/` (root).
+
+## 5. Architecture
+
+```
+src/
+  index.html            # ALL HTML overlays: score, subtitles, QTE, computer screen UI, bubble, start menu, day panel, game over
+  style.css             # all styles (nesting syntax)
+  script.js             # entry: new Experience(canvas)
+  subtitles.js          # dialogue graph (keys → {text, next | success/error, where})
+  webgl/
+    core/
+      Experience.js     # SINGLETON. `new Experience()` anywhere returns the same instance. Owns time, scene, cssScene, camera, renderer, debug, interactionManager, subtitlesManager, activeScene
+      Renderer.js       # WebGPURenderer + RenderPipeline (pixelationPass → posterize) + CSS3DRenderer
+      Camera.js         # scene camera inside a Group with idle "breathing" tween; debug orbit/fps cameras; headAnimation()/resetAnimation()
+      Component.js      # base class = THREE.Object3D + namespaced event emitter (on/off/trigger). All scene objects extend it
+      EventEmitter.js   # same emitter without Object3D (used by Graph, SubtitlesManager, Time, Sizes)
+      InteractionManager.js  # raycaster: register meshes, get 'click' | 'mouseenter' | 'mouseleave' | 'mousedown' | 'drag' events dispatched on them
+      SubtitlesManager.js    # typewriter subtitles + QTE; emits 'finish'
+      Resources.js      # loads a sources.json list (gltf/texture/audio) → resources.items[name], emits 'ready'. Extra keys in a source (colorSpace, flipY…) are Object.assign'ed onto the loaded object
+      SceneManager.js   # picks scene class from ?scene=
+      Debug.js, Sizes.js, Time.js
+    scenes/
+      Main/index.js     # THE GAME: builds components, task spawner, score, start/day/game-over flow
+      Main/sources.json # assets to load
+      Computer/, SingleCube.js  # sandboxes
+    components/         # one file per desk object; each extends Component
+      Background.js, Desk.js (+ post-its/posters, + the server mesh `_NAS`), WallFan.js  # decor
+      Fan.js, Phone.js, Computer/index.js (+ activities/Graph.js, Mail.js, Call.js)       # tasks
+      Head.js           # colleague "focus task"
+      Bubble.js         # CSS3D speech bubble attached to a 3D object
+    utils/              # keyboardControls (key constants), addObjectDebug, transformSettings, AudioManager (unused), AnimationController (unused), InputManager (fps debug cam only)
+public/                 # models/*.glb (Draco), textures/, audio/, draco/
+docs/ART_PIPELINE.md    # how models/bakes are made and what names the code expects
+```
+
+### The task contract (informal today; T-104 makes it a base class)
+
+Every gameplay task is a `Component` that `Main` pushes into `this.tasks` (random spawner) or `this.focusTasks` (colleague-style interruptions):
+
+```js
+task.isShowed   // bool: task is "calling" for attention (blinking, ringing, notification)
+task.isPlaying  // bool: player is currently doing it
+task.showTask() // start the attention-grabbing state
+task.playTask() // enter the interactive state (Fan calls it from showTask directly)
+task.trigger('task:complete', [score])   // when done; Main adds score
+task.reset()    // CALLED by Main._reset() but only the Graph activity implements it (bug T-003)
+task.update()   // optional, called by Main.update() each frame (wired by hand per component)
+```
+
+`Main._randomTasks()` runs a `setInterval` every 5 s that picks a random task and shows it if it's idle. It has no timeout, penalty, cap or difficulty ramp yet (T-101/T-103).
+
+### Conventions
+
+- Private members use the `_underscore` prefix. Arrow-function class fields (`_handleX = () => {}`) are for listeners, so they can be removed.
+- Get shared systems through `this.experience = new Experience()` (singleton). Don't pass them through constructors.
+- Assets: add an entry to `scenes/Main/sources.json`, then read `this.scene.resources.items.<name>`. Desk props share one baked atlas, `bakeTexture`, on **UV channel 1**, with unlit `MeshBasicMaterial`. Details in docs/ART_PIPELINE.md.
+- Tweakable transforms and params go in a sibling `settings.js` (`export default {...}` with a `file` path). Register it with `debug.registerFile()` so the debug Save button persists it. See `Background.js` and `WallFan.js`.
+- Visual style: pixelated (`PIXEL_SIZE = 2`, `POSTERIZE_LEVELS = 17` in `Renderer.js`). HTML overlays use the `.pixelated` class and `steps()` easing. Keep new UI consistent with this.
+- Player-facing text is French. Keys live in `utils/keyboardControls.js`. Never hardcode keys elsewhere. Match keys with `event.key` (the letter) so they work on both AZERTY and QWERTY.
+- **Gameplay numbers (timings, rewards, difficulty, satisfaction) live only in `src/game-settings.json`** (created by T-100). Never hardcode them in a component, so the team can tweak and replay fast. Document new keys in the Tuning section (§8).
+- Commit style: gitmoji + short description (`✨ : add score`, `🐛 : …`, `♻️ : …`).
+
+## 6. Known pitfalls
+
+- **Event listener leaks.** `Phone.playTask()` and `Head.playTask()` add `subtitlesManager.on('finish', …)` on every play and never remove it (T-002). Any listener on a shared manager must be removed when the task ends.
+- **`SubtitlesManager` is a single global channel.** Only one dialogue at a time. The phone and the colleague must not overlap.
+- **CSS3D layer sits above the canvas.** Clicks on the computer screen hit the DOM, not the raycaster. `Computer` wires both.
+- Raycast hover only updates on `mousemove`, so a click with no prior move hits nothing (matters for automated browser testing: hover first).
+- **`bakeTexture` is shared.** `Computer._createMaterial()` sets `texture.channel = 1` on it, which affects every material using it. Don't change it in one place expecting a local effect.
+- `vite.config.js` aliases `three` globally. Import addons from `three/addons/...` and nodes from `three/tsl`.
+- `.env` is tracked in git (T-304).
+- Unused assets: `models/background.glb`, `background-2.glb`, `textures/bake-background-2.png`. `models/task-backgrounds.glb` (`fan-background`, `phone-background`, `computer-background`) was a black silhouette shown behind the selected task in the old arcade "selection mode"; it's loaded but unused.
+- Mobile later means: keep gameplay logic separate from input handling, so touch can be added without rewriting tasks.
+
+## 7. Where to look for…
+
+| I want to… | Look at |
+|---|---|
+| add a new desk task | copy `Fan.js` (simplest) or `Phone.js` (dialogue); register in `Main._createSceneComponents()` + `_setDebugEvents()` |
+| add dialogue | `src/subtitles.js` (`next` for linear, `success`/`error` + QTE for branching, `where` to render into the bubble instead of subtitles) |
+| add a computer app | `components/Computer/activities/Graph.js` + matching markup in `index.html` `.computer-screen-ui` (native screen size 300×166 px) |
+| change post-processing | `core/Renderer.js` (`_createPipeline`) |
+| change the game flow (start/day/game over) | `scenes/Main/index.js` + overlays in `index.html` |
+| add or replace a 3D model | docs/ART_PIPELINE.md |
+
+## 8. Tuning (`src/game-settings.json`)
+
+The file doesn't exist yet; T-100 creates it. Whoever adds a key documents it here (JSON can't hold comments). Times are in seconds, rewards in K€.
+
+| Key | Meaning |
+|---|---|
+| _(filled in by T-100)_ | |

@@ -1,0 +1,338 @@
+# TASKS.md: backlog for agents
+
+Read [AGENTS.md](AGENTS.md) first. Designers: also read [docs/ART_PIPELINE.md](docs/ART_PIPELINE.md). This file is the single source of truth for what to work on.
+
+## How to use this file
+
+1. **Pick** a task with `Status: ready` that matches your role (`Role: dev | design | content`), highest priority first (P0 → P3). Respect `Depends on`. Don't touch `proposed` or `later` tasks; they need the owner's go-ahead.
+2. **Claim** it: set `Status: in-progress (<who/branch>)` before starting, so two people don't collide.
+3. **Do** it on a branch `task/<ID>-short-name`. Keep the change scoped to the task.
+4. **Verify** in the browser (`npm run dev`; `#debug` → Events triggers each task). Check every *Done when* box.
+5. **Close**: set `Status: done (<commit>)`. If you changed architecture, conventions, the task contract or a model's object names, update `AGENTS.md` / `docs/ART_PIPELINE.md` in the same commit.
+6. Found a bug or have an idea? **Add** a task with the next free ID: bugs as `ready`, ideas as `proposed`.
+
+Statuses: `ready` · `in-progress (who)` · `blocked (why)` · `proposed` (needs owner approval) · `later` (approved, not now) · `done (commit)`
+
+IDs: `T-` code tasks · `A-` art/design tasks · `L-` later · `P-` proposals.
+
+```md
+### T-XXX · Title
+Status: ready · Priority: P1 · Role: dev · Depends on: T-YYY
+Files: path/a.js
+Goal: what and why, 1–3 sentences.
+Done when:
+- [ ] observable outcome
+Notes: hints, gotchas.
+```
+
+---
+
+## Decisions log
+
+The owner's answers (2026-12-08). Details in AGENTS.md §1.
+
+- **Controls:** desktop keyboard + mouse. The arcade-cabinet target is dropped.
+- **Fan:** it cools the overheating server next to it. The server needs clear "it's burning up" feedback.
+- **Structure:** endless days, rising difficulty, lose when you've missed too much. Keep it a simple web mini-game.
+- **Story:** none, satire only. The game ends with a fun zoom-out animation, then a game-over screen.
+- **Art:** designers make models and bakes; agents do everything codeable.
+- **Hardware:** desktop, WebGPU-first. A mobile WebGL teaser comes **later** (L-001).
+
+### Core-loop design (approved by the owner, 2026-12-08)
+
+**Guiding principle: the laziest solution that still feels convincing.** The goal is to finish a polished-feeling mini-game, not to build systems. If a task can be done with existing pieces (subtitles, GSAP, CSS overlays), do that.
+
+- **"Satisfaction du N+1" meter** = the health bar. It's a horizontal bar in a top corner of the screen with **the manager's face** at one end. The face gets angrier as the bar drops (sprites from A-006). A missed task costs a lot, a failed task a little, a completed task gives a little back. At 0 you're fired.
+- **A day is a short timed round** (~60 s; the monitor clock runs 09:00 → 18:00). Then comes the "JOUR X" panel with K€ earned, a small satisfaction refill, and the next day.
+- **Difficulty per day**: tasks spawn faster, each task's patience timer gets shorter, more tasks can be active at once, and new task types unlock (day 1 phone + server, day 2 graph, day 3 colleague, later mail). Unlocking also teaches the game without a tutorial.
+- **Score** = total K€ + days survived. Best score saved locally.
+- **Every gameplay number lives in one JSON file, `src/game-settings.json`** (T-100): day length, spawn rates, patience timers, K€ per task, satisfaction gains and losses, unlock days, colleague timings. No gameplay literal in the code. Tweak the JSON, save, and the game reloads.
+- **The colleague is an obstacle task you handle with "fake listening"** (T-106). He talks on his own; now and then he asks "Hein ?" and you press Space to nod. Miss the nod and he rewinds, getting more vexed; three misses and he goes to complain to the manager. Meanwhile your mouse is free for other tasks. The joke is pretending to listen while cranking the server fan.
+- **Game-over zoom-out** = a last-minute polish item (T-204), not a priority.
+
+---
+
+## P0: Bugs that break the game
+
+### T-001 · Phone call QTE softlocks: switch prompts to keyboard keys
+Status: ready · Priority: P0 · Role: dev
+Files: src/index.html, src/style.css, src/webgl/core/SubtitlesManager.js, src/webgl/utils/keyboardControls.js, src/webgl/scenes/Main/index.js
+Problem: the arcade button images (`public/textures/buttons/{a,x,i,s}.png`) were deleted, but `index.html` still uses them, so they show as broken images. `SubtitlesManager.playQte()` reads `child.dataset.key`, which doesn't exist, so key presses are ignored and `blockSubtitle` stays `true` forever. Confirmed in the browser: a phone call that reaches the QTE never ends.
+Done when:
+- [ ] continue key = **Space** (Enter also accepted), defined only in `keyboardControls.js`
+- [ ] QTE hints are generated from `QTE_KEYS` as **pixel CSS keycaps** (VT323 letter in a box), shuffled each time, each with `data-key`
+- [ ] correct order → `success` branch; wrong key → `error` branch; both end the call and reset the phone
+- [ ] `.key-hint--pressed` style gives visible feedback
+- [ ] every "Pressez [A]" prompt (start menu, `.next` hint, game over) shows the Space keycap, and the text reads "Pressez [ESPACE] …"
+- [ ] no request for `/textures/buttons/*` remains
+Notes: match with `event.key` (letter), not `event.code`, so it works on AZERTY and QWERTY. Pick QTE letters easy to find on both (e.g. `F`, `J`, `K`), or keep `Z E R` if the team prefers.
+
+### T-002 · Subtitle `finish` listeners leak and stack
+Status: ready · Priority: P0 · Role: dev
+Files: src/webgl/components/Phone.js, src/webgl/components/Head.js, src/webgl/core/SubtitlesManager.js
+Problem: each `playTask()` adds `subtitlesManager.on('finish', …)` and never removes it. On later calls, the old handlers fire too: the phone completes and scores twice, and the colleague finishing his monologue also "completes" the phone.
+Done when:
+- [ ] each task removes its own `finish` handler (named function plus `off`, or add a `once()` to EventEmitter)
+- [ ] answering the phone 3 times adds the phone score exactly 3 times
+- [ ] colleague and phone dialogues never complete each other
+
+### T-003 · Tasks have no `reset()`
+Status: ready · Priority: P0 · Role: dev · Depends on: T-104 (or do both together)
+Files: Fan.js, Phone.js, Computer/index.js, Head.js, scenes/Main/index.js
+Problem: `Main._reset()` calls `task.reset()`, but only the `Graph` activity has one, so it would throw. Restart currently uses `window.location.reload()`.
+Done when:
+- [ ] every task implements `reset()`, which restores the idle pose, kills tweens, stops audio and clears flags
+- [ ] game over → restart works without a page reload
+
+### T-004 · Start menu is invisible
+Status: ready · Priority: P0 · Role: dev
+Files: src/style.css (`.start-menu`), scenes/Main/index.js
+Problem: `.start-menu` has `display: none; visibility: hidden`, so the game boots straight onto the desk.
+Done when:
+- [ ] logo and "Pressez [ESPACE] pour startuper !" show on load; the continue key fades into the JOUR 1 panel
+- [ ] `#debug` skips the menu for dev speed
+
+---
+
+## P1: Core game loop
+
+Suggested order: T-100 → T-104 → T-103 → T-108 → T-101 → T-102 → T-107. T-105, T-106 and T-109 can run in parallel once T-104 is done.
+
+### T-100 · Gameplay settings file (`src/game-settings.json`)
+Status: ready · Priority: P1 · Role: dev
+Files: new src/game-settings.json, scenes/Main/index.js, Fan.js, Phone.js, Graph.js, Head.js
+Goal: one JSON file holds every number that changes how the game feels, so the team can tweak and replay fast. Move existing literals into it now (fan `TURNS: 4`, scores `2`/`10`/`10`, spawn `5000` ms, focus `30000` ms, graph speed). Later tasks add their keys here instead of hardcoding. Suggested shape (seconds, K€):
+```json
+{
+  "day": { "duration": 60, "clockStart": "09:00", "clockEnd": "18:00" },
+  "spawn": { "intervalStart": 6, "intervalFactorPerDay": 0.85, "intervalMin": 1.5, "maxActiveStart": 2, "maxActivePerTwoDays": 1, "maxActiveCap": 4 },
+  "patience": { "start": 15, "factorPerDay": 0.9, "min": 5 },
+  "unlocks": { "phone": 1, "fan": 1, "computer": 2, "head": 3, "mail": 4 },
+  "satisfaction": { "start": 100, "miss": -25, "fail": -10, "complete": 5, "newDay": 20 },
+  "tasks": {
+    "fan":      { "reward": 2,  "turns": 4 },
+    "phone":    { "reward": 10, "rewardOnError": 2 },
+    "computer": { "reward": 10, "graphSpeed": 2 },
+    "head":     { "everySeconds": 30, "nodWindow": 2, "nodEveryLines": 3, "maxMissedNods": 3, "rewindLines": 2 }
+  }
+}
+```
+Done when:
+- [ ] the file exists, is imported once (e.g. `import settings from '@/game-settings.json'`), and is the only source of these values
+- [ ] editing a value and saving reloads the game with the new value (Vite does this for JSON imports)
+- [ ] each key is explained in a short "Tuning" section added to AGENTS.md (JSON can't hold comments)
+Notes: keep the shape flat and readable; a game designer edits this, not a developer.
+
+### T-104 · Formalize the Task base class
+Status: ready · Priority: P1 · Role: dev
+Files: new src/webgl/core/Task.js; Fan.js, Phone.js, Computer/index.js, Head.js, scenes/Main/index.js
+Goal: replace the informal contract (AGENTS.md §5) with `class Task extends Component`. It holds a state (`idle | showing | playing`), `show()`, `play()`, `complete(score)`, `fail(reason)`, `miss()`, `reset()`, `update(delta)`, a configurable **patience timer** that starts on `show()`, and events `task:complete | task:fail | task:miss`. `Main` loops over tasks for `update()` instead of wiring each one.
+Done when:
+- [ ] all 4 tasks extend `Task`; behaviour otherwise unchanged
+- [ ] AGENTS.md §5 updated
+
+### T-103 · Patience timers and missed tasks
+Status: ready · Priority: P1 · Role: dev · Depends on: T-104
+Files: core/Task.js, each task component
+Goal: ignoring a task must cost something. While a task is showing, its urgency is visible and grows: faster blinking or ringing, plus a small timer ring or bar near the object. When time runs out, the task **misses** with feedback. The phone stops and a "bip bip" hang-up plays. The server hits a "crash" flash (T-109). The graph notification turns red ("opportunité manquée").
+Done when:
+- [ ] each task has a patience duration from `game-settings.json` → `patience`
+- [ ] urgency feedback grows over the timer (sound and/or visual)
+- [ ] a miss emits `task:miss` with clear feedback, then the task returns to idle
+
+### T-108 · "Satisfaction du N+1" meter (lose condition)
+Status: ready · Priority: P1 · Role: dev · Depends on: T-103
+Files: scenes/Main/index.js (or new `GameState.js`), index.html, style.css
+Goal: the game's health bar. Values come from `game-settings.json` → `satisfaction` (start 100; miss −25, fail −10, complete +5, new day +20, capped at 100); 0 → game over.
+Done when:
+- [ ] a horizontal pixel-style bar in a **top corner**, with **the manager's face** at the start of the bar
+- [ ] the face swaps between 5 moods by bar level (80–100 happy, 60–80 neutral, 40–60 annoyed, 20–40 angry, 0–20 furious); until A-006 delivers sprites, use emoji placeholders (😀 🙂 😐 😠 🤬)
+- [ ] on each change the bar animates with `steps()` easing; on a loss the face shakes briefly
+- [ ] hitting 0 triggers T-102
+
+### T-101 · Endless days and difficulty curve
+Status: ready · Priority: P1 · Role: dev · Depends on: T-100, T-104
+Files: src/game-settings.json, scenes/Main/index.js, index.html (`#day-panel`), Computer screen taskbar clock
+Goal: a day lasts `day.duration` seconds. The monitor taskbar clock runs 09:00 → 18:00. At the end: stop spawning, wait for active tasks to resolve or time out, show the "JOUR X" panel with K€ earned that day, then start the next day. All difficulty values come from `game-settings.json` (`spawn`, `patience`, `unlocks`): the value for day N = `start × factor^(N−1)`, clamped to `min`.
+Done when:
+- [ ] `#day-counter` and `#ke-counter` show real values; the day ramps up visibly
+- [ ] a day 5+ run is clearly harder than day 1
+- [ ] the old `setInterval` spawner is gone; spawning goes through the game time, so it pauses with the game
+Notes: fix the duplicate `id="ke-counter"` (used in both the day panel and game over).
+
+### T-102 · Game over flow and best score
+Status: ready · Priority: P1 · Role: dev · Depends on: T-108, T-003
+Files: scenes/Main/index.js, index.html (`#gameover`), style.css
+Goal: `_playGameOverAnimation()` exists but nothing calls it.
+Done when:
+- [ ] game over stops spawning, kills active tasks and freezes gameplay input
+- [ ] shows the final K€, days survived, and best score (from `localStorage`)
+- [ ] Space restarts cleanly without a reload
+- [ ] a hook exists so T-204's zoom-out animation can play before the screen
+
+### T-107 · HUD: K€ score, popups, clock
+Status: ready · Priority: P1 · Role: dev
+Files: index.html, style.css, scenes/Main/index.js
+Goal: the score is currently an unstyled number in the top-left corner. Show `K€` in VT323 pixel style, a "+10 K€" popup floating up from the completed object (project its 3D position to the screen), and the day number.
+
+### T-105 · Graph task: real scoring and variety
+Status: ready · Priority: P1 · Role: dev
+Files: src/webgl/components/Computer/activities/Graph.js
+Problem: `_generateRandomGraph()` always returns the same template, so the target curve never changes. Accuracy isn't measured (the comparison code is commented out), and the "%" is just a ↑/↓ streak counter. The reward is a flat 10 K€. The line only advances while a key is held.
+Done when:
+- [ ] a new random target curve each run
+- [ ] the line advances on its own at constant speed; ↑/↓ steer it
+- [ ] accuracy vs the target decides the K€ reward (shown on the "completed" screen); very low accuracy = `fail`
+
+### T-106 · Colleague as a "fake listening" task
+Status: ready · Priority: P1 · Role: dev + content · Depends on: T-002, T-100, T-104
+Files: scenes/Main/index.js (`_randomFocusTasks`), Head.js, core/SubtitlesManager.js, src/subtitles.js
+Problem today: the spawner is commented out. Even enabled, it would fire only once (`handleComplete` is never attached with `on`). It would also crash: it looks up the phone with `task.mesh.name`, but `Phone` and `Fan` store their mesh as `_mesh`. Gameplay-wise, he's just text you skip with A.
+Design (lazy version, reuses the subtitle system):
+1. He pops up (existing animation) and talks **on his own**: lines auto-advance on a timer. There's no skipping; Space no longer advances his lines.
+2. Every `nodEveryLines` lines he ends a line with a question ("… hein ?", "Tu vois le genre ?", "T'aurais fait quoi toi ?"). A Space keycap prompt appears, and you have `nodWindow` seconds to **nod** (Space → subtitle "Ah ouais… grave.").
+3. Missed nod → "Tu m'écoutes pas là ?!", he **rewinds** `rewindLines` lines (the obstacle lasts longer) and his head bobs angrier. After `maxMissedNods` misses he leaves vexed: "Je vais en parler au N+1." That counts as a **fail** (satisfaction loss).
+4. He reaches the end of his story → he leaves happy = **complete** (no K€, maybe a small satisfaction bonus: "bon esprit d'équipe").
+5. The mouse stays free the whole time: you can crank the server fan or click the phone while nodding. The graph needs ↑/↓, which works too. The camera move toward him (`Camera.headAnimation`) stays, because it makes the desk harder to read. Keep it mild.
+Done when:
+- [ ] he appears from his unlock day, never at the same time as a phone call (both use the subtitle channel); other tasks keep spawning and their timers run while he talks
+- [ ] auto-advancing lines, nod prompts, rewind on a miss, leave-vexed after N misses, all timings from `game-settings.json` → `tasks.head`
+- [ ] `subtitles.js` marks question lines with a flag (e.g. `nod: true`); the duplicate line `colleague5`/`colleague6` is fixed
+- [ ] 2–3 different stories (holiday, diet, crypto, his kid's football match…) picked at random, so he doesn't repeat every time (content task, French, same tone)
+
+### T-109 · Server overheating feedback (code side)
+Status: ready · Priority: P1 · Role: dev
+Files: src/webgl/components/Fan.js, Desk.js (server mesh `_NAS`), maybe a new `Server.js`
+Goal: make the joke readable. Players must understand that **the fan cools the server** and that the server is in trouble. Do it with code effects on the current mesh now; they keep working when A-001 delivers the new model.
+Done when:
+- [ ] the server is its own component (extract `_NAS` from `Desk`), with a `heat` value 0→1 tied to the fan task's patience timer
+- [ ] heat is visible: red tint pulsing faster as heat rises, a blinking LED, heat-shimmer or smoke sprites at high heat (TSL or simple sprites), plus an alarm beep near the end
+- [ ] cranking the fan sends visible air toward the server (small particles or wind lines), and heat drops while you crank
+- [ ] a miss = "server crash" moment: a screen flicker, the computer screen briefly showing an error, and a sound
+- [ ] the hand-crank fan's `BOUTON` light stays in sync with the server's state
+
+---
+
+## P2: Content and fun
+
+### T-204 · Game-over zoom-out animation
+Status: ready · Priority: P3 (owner: last-minute polish) · Role: dev · Depends on: T-102 · Art: A-003 (optional, improves it)
+Files: scenes/Main/index.js, core/Camera.js, a new component for the cubicle grid
+Goal: when you get fired, the camera pulls back and up through the office ceiling, revealing your desk as one of **hundreds of identical cubicles** (an `InstancedMesh` of the desk, or of the A-003 cubicle module) stretching to the horizon. Maybe a new intern is already sitting in your chair. Then the game-over card appears.
+Done when:
+- [ ] ~3–5 s camera move with `steps()` easing to match the style; skippable with Space
+- [ ] runs at a stable framerate (instancing, no per-desk draw calls)
+- [ ] works with the current desk model; switches to A-003 when it exists
+
+### T-205 · Juice pass
+Status: ready · Priority: P2 · Role: dev
+Goal: screen shake on misses, a ka-ching on completion, the phone cord swinging, a short "JOUR X" fanfare. Add an end-of-day "évaluation de performance" line on the day panel with an absurd KPI ("Synergies créées : 3", "Mails lus : 0 %").
+
+### T-206 · The screen degrades as satisfaction drops
+Status: ready · Priority: P2 · Role: dev · Depends on: T-108
+Files: core/Renderer.js
+Goal: drive `PIXEL_SIZE` (2 → 4) and `POSTERIZE_LEVELS` (17 → 6) from the satisfaction meter (make them uniforms), plus a vignette. It's cheap, readable, on-theme feedback that you're about to be fired.
+
+### T-201 · Mail activity (GMAIL in the taskbar)
+Status: ready · Priority: P2 · Role: dev + content · Depends on: T-104
+Files: Computer/activities/Mail.js (empty), index.html `.mail`, Computer/index.js
+Goal: a notification opens a short email (boss, HR, client, a phishing scam). Pick one of 2–3 canned replies with ↑/↓ and Space. A wrong tone = `fail`. Content is pure jargon satire. Unlock day 4.
+Notes: needs A-002 for the screen art; placeholder CSS is fine until then.
+
+### T-202 · Zoom call activity (ZOOM in the taskbar)
+Status: proposed · Priority: P2 · Role: dev
+Goal: a meeting runs on screen *while* other tasks keep spawning. Unmute (`M`) when your name is called; stay muted when the colleague is talking loudly next to you. It's a background multitasking task. Proposed rather than ready, because it overlaps with the colleague mechanic. Owner to confirm.
+
+### T-203 · Computer picks between activities
+Status: blocked (T-201) · Priority: P2 · Role: dev
+Files: Computer/index.js (`showTask` has `//TODO: Show random task`)
+
+---
+
+## P3: Polish and tech debt
+
+### T-301 · Remove the always-on red debug cube
+Status: ready · Priority: P3 · Role: dev
+`Computer.setScreenPoint()` adds a red `BoxGeometry` to the scene in production. Make it an `Object3D`, or make it visible only in `#debug`.
+
+### T-302 · Clean up unused assets and code
+Status: ready · Priority: P3 · Role: dev
+Unused: `models/background.glb`, `background-2.glb`, `textures/bake-background-2.png`, `utils/AnimationController.js`, `components/Cube`, the `scenes/Computer` sandbox, the Mail/Call stubs once replaced. `task-backgrounds.glb` (old arcade selection silhouettes) can go unless T-103 reuses it as a focus highlight.
+
+### T-303 · Centralize audio
+Status: ready · Priority: P3 · Role: dev
+Phone and SubtitlesManager use raw `new Audio()`. Route everything through one manager (reuse `utils/AudioManager.js`), with master volume and mute (M key), preloaded through `Resources`.
+
+### T-304 · Repo hygiene
+Status: ready · Priority: P3 · Role: dev
+- [ ] untrack `.env` (add to `.gitignore`, add `.env.example`)
+- [ ] rename the package from `threejs-vite-starter`; replace README.md (starter boilerplate) with a short real README pointing to AGENTS.md
+- [ ] keep one lockfile (`bun.lock` and `package-lock.json` both exist; ask which tool the team uses)
+
+### T-305 · Consistent cursor handling
+Status: ready · Priority: P3 · Role: dev
+Fan and Phone set `canvas.style.cursor`, Computer sets `document.documentElement.style.cursor`. Unify them so hover cursors don't get stuck.
+
+### T-306 · Resolution-independent `.bubble` and overlays
+Status: ready · Priority: P3 · Role: dev
+Overlay sizes are fixed px/rem (e.g. `.day-title` at 20rem, `.bubble` at 500px). Check 1280×720 through 2560×1440 and scale with the viewport. This also prepares L-001.
+
+---
+
+## Art and design tasks (Role: design)
+
+Read docs/ART_PIPELINE.md first. Each task lists the object names the code needs.
+
+### A-001 · New server model ("the NAS that's dying")
+Status: ready · Priority: P1 · Role: design
+Goal: today the server is the `_NAS` box in `model.glb`, painted flat grey by code with no bake, so nobody understands the fan joke. Model and bake a cheap, overloaded office server/NAS tower next to the fan, in the fan's airflow. Think duct tape, a sticky note "NE PAS ÉTEINDRE", a cable mess, a too-small vent.
+Deliver:
+- [ ] baked into the shared atlas `bake.png` (second UV map), or its own texture if the atlas is full
+- [ ] separate named objects for the parts code will animate: `server-body`, `server-led-1`…`server-led-3` (small, flat-coloured, the code makes them blink), `server-vent` (the code adds heat shimmer and smoke here)
+- [ ] keep it in `model.glb` (replacing `_NAS`) or deliver `models/server.glb`, and tell the dev which (T-109 adapts)
+- [ ] check that it reads well through the pixel filter at the game camera
+
+### A-006 · Manager face for the satisfaction bar
+Status: ready · Priority: P1 · Role: design
+Goal: the manager's face sits at the end of the "Satisfaction du N+1" health bar (T-108) and shows how he feels. **5 moods**: happy, neutral, annoyed, angry, furious (red, vein popping, steam). Same framing in every sprite, so swapping them doesn't jump.
+Deliver:
+- [ ] 5 pixel-art PNGs, square (e.g. 64×64 or 96×96), transparent background, in `public/textures/manager/` named `manager-1.png` (happy) … `manager-5.png` (furious)
+- [ ] optional: the bar frame and fill as a sprite, if a drawn bar looks better than CSS
+- [ ] style matching the game: VT323 UI, orange `#fcb637` / near-black `#150f00` palette, crude satirical look (a "startup CEO": Patagonia vest, AirPods, too-white teeth)
+
+### A-002 · Computer screen art for Mail (and Zoom if approved)
+Status: ready · Priority: P2 · Role: design
+Goal: pixel-art screens at **300×166 px**, matching `wallpaper.png` and the existing `graph-*.png`: a mail notification (exists: `mail-notification.png`), an inbox/email view, a reply-choice layout with a selected state, and a "sent" confirmation.
+
+### A-003 · Cubicle module for the game-over zoom-out
+Status: ready · Priority: P2 · Role: design
+Goal: a **very low-poly** cubicle (desk + partition walls + a chair + a monitor silhouette) as one mesh with one small bake. It will be instanced hundreds of times, seen from far above. Under ~1k triangles; a 256–512 px texture is enough. Also a simple top-down ceiling grid / floor tile if needed. Deliver as `models/cubicle.glb`.
+
+### A-004 · Re-bake the shared atlas at 2048²
+Status: ready · Priority: P3 · Role: design · Do together with A-001
+`bake.png` is 2056×2056. Re-export at 2048×2048 (power of two) when re-baking for the server.
+
+### A-005 · Key-prompt visuals (optional)
+Status: proposed · Priority: P3 · Role: design
+T-001 draws keycaps in CSS. If the team wants a more crafted look: 64×64 pixel PNG keycaps (`espace`, letters for the QTE), each with a pressed variant.
+
+---
+
+## Later (approved direction, not now)
+
+### L-001 · Mobile teaser (WebGL)
+Status: later · Role: dev + design
+Goal: on phones, show a **very short** taste of the game: the desk, one or two touch interactions (e.g. answer the phone, crank the server fan with a swipe), a punchline, then a "Joue à la version complète sur ordinateur" card with a copy-link or share button. Renderer: WebGL (`WebGPURenderer` with forced WebGL backend, or a lighter path); lower pixel ratio.
+Until then: keep gameplay logic separate from input code, and don't add desktop-only assumptions to task logic (T-104 should allow a task to be driven by touch later).
+
+---
+
+## Proposals (owner approval needed)
+
+Keep the game simple. These are optional spice, to consider after the core loop works and has been playtested.
+
+- **P-004 · Client choice.** In the phone call, offer "conseil honnête" (low K€, safe) vs "vente agressive" (high K€; sometimes the client calls back furious and costs satisfaction). It's one extra branch in `subtitles.js` and keeps the satire sharp.
+- **P-005 · "Note de frais" shop between days.** Spend K€ on one upgrade: an electric fan (the server cools passively), noise-cancelling headphones (the colleague is shorter, but you might miss the ring), a stress ball. Only if runs feel samey after playtesting.
+- **P-006 · The boss walks by.** A silhouette crosses the office background now and then. Being on a "non-work" moment (the colleague talking) while he passes costs satisfaction. It needs a simple silhouette asset.
+
+Dropped after the owner's answers (don't re-propose): five-day fixed structure, mystery story about the previous employee, separate stress meter (replaced by the satisfaction meter).
