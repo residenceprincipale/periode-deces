@@ -179,7 +179,7 @@ Goal: the score is currently an unstyled number in the top-left corner. Show `K�
 Done: top-right K€ counter (pulses on gain) and "JOUR N" tag in `Hud.js`; "+N K€" floating text from `task.anchor` on every paid complete/fail.
 
 ### T-105 · Graph task: real scoring and variety
-Status: ready · Priority: P1 · Role: dev
+Status: done · Priority: P1 · Role: dev
 Files: src/webgl/components/Computer/activities/Graph.js
 Problem: `_generateRandomGraph()` always returns the same template, so the target curve never changes. Accuracy isn't measured (the comparison code is commented out), and the "%" is just a ↑/↓ streak counter. The reward is a flat 10 K€. The line only advances while a key is held.
 Done when:

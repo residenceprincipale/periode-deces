@@ -47,8 +47,9 @@
 		"computer": {
 			"reward": 10,
 			"patienceMultiplier": 1,
-			"graphSpeed": 2,
-			"graphStep": 5
+			"graphDuration": 6,
+			"graphSteer": 0.8,
+			"failBelowAccuracy": 0.5
 		},
 		"head": {
 			"everySecondsStart": 30,

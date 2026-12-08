@@ -33,9 +33,12 @@ export default class Computer extends Task {
 		this._graphActivity = new Graph()
 
 		this._graphActivity.on('end', () => {
+			const { reward, failed } = this._graphActivity.result
 			this._graphActivity.hide()
 			this._graphActivity.reset()
-			this.complete(this._graphActivity.score)
+			// Too far from the curve: the trade still pays a bit, but the manager notices
+			if (failed) this.fail(reward)
+			else this.complete(reward)
 		})
 
 		this.sizes.on('resize', this.resize.bind(this))
@@ -174,9 +177,9 @@ export default class Computer extends Task {
 		return screenPoint
 	}
 
-	onUpdate() {
+	onUpdate(delta) {
 		if (this.isShowed) this._graphActivity.setUrgency(this.urgency)
-		this._graphActivity.update()
+		this._graphActivity.update(delta)
 	}
 
 	_createDebug() {

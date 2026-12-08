@@ -197,7 +197,9 @@ Per-day values follow `start × factor^(day − 1)`, clamped to the `min`.
 | `tasks.<task>.patienceMultiplier` | multiplies `patience` for that task (more than 1 = more forgiving) |
 | `tasks.fan.turns` | full crank turns needed to cool the server |
 | `tasks.phone.rewardOnError` | K€ earned when the client QTE is failed (the call still ends) |
-| `tasks.computer.graphSpeed` / `graphStep` | graph line horizontal speed / vertical step per input tick |
+| `tasks.computer.graphDuration` | seconds for the graph line to cross the screen |
+| `tasks.computer.graphSteer` | how fast ↑/↓ move the line (screen heights per second) |
+| `tasks.computer.failBelowAccuracy` | accuracy (0–1) under which the trade counts as failed; the reward is always `reward × accuracy` |
 | `tasks.head.everySecondsStart` / `everySecondsFactorPerDay` / `everySecondsMin` | seconds between colleague visits, shrinking each day |
 | `tasks.head.lineHold` | seconds a fully typed colleague line stays before the next one |
 | `tasks.head.nodEveryLines` | the colleague asks "hein ?" every N lines |

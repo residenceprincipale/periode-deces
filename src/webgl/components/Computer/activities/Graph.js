@@ -1,38 +1,25 @@
 import { gsap } from 'gsap'
-
-import Experience from 'core/Experience.js'
 import EventEmitter from '@/webgl/core/EventEmitter'
 import gameSettings from '@/game-settings.json'
 
 const SETTINGS = gameSettings.tasks.computer
+const TARGET_POINTS = 12
+// Average distance to the curve (in screen heights) is multiplied by this: 0.25 away on average = 0%
+const ACCURACY_STRICTNESS = 4
 
-const GRAPH_REFERENCE = { width: 85, height: 40 }
-const GRAPH_TEMPLATE = [
-	{ x: 0, y: 35 },
-	{ x: 10, y: 20 },
-	{ x: 15, y: 25 },
-	{ x: 20, y: 30 },
-	{ x: 30, y: 20 },
-	{ x: 35, y: 5 },
-	{ x: 40, y: 25 },
-	{ x: 50, y: 10 },
-	{ x: 55, y: 30 },
-	{ x: 60, y: 20 },
-	{ x: 70, y: 10 },
-	{ x: 75, y: 30 },
-	{ x: 85, y: 0 },
-]
-
+/**
+ * "KP Invest" trading activity on the computer screen.
+ * A random target curve is drawn in grey; the player's line moves right on its own
+ * and ↑/↓ steer it. Accuracy (how close the line stays to the curve) decides the reward.
+ *
+ * All gameplay coordinates are normalized (0–1, y = 0 at the top) and scaled when drawing,
+ * so the canvas size doesn't matter.
+ *
+ * Emits 'end' once the line reaches the right edge; read `this.result` then.
+ */
 export default class Graph extends EventEmitter {
 	constructor() {
 		super()
-		this.experience = new Experience()
-		this.scene = this.experience.scene
-		this.debug = this.experience.debug
-		this.camera = this.experience.camera
-		this.resources = this.scene.resources
-
-		this.score = SETTINGS.reward
 
 		this._element = document.body.querySelector('.graph')
 		this._notification = this._element.querySelector('.notification')
@@ -41,18 +28,13 @@ export default class Graph extends EventEmitter {
 		this._scoreNumber = this._element.querySelector('.number')
 		this._completedElement = this._element.querySelector('.completed')
 
-		this._setupCanvas()
-
-		// Graph data and settings
-		this.originalGraph = this._generateRandomGraph() // Random trading graph (hard coded for now)
-		this.userGraph = [] // The user's graph based on key inputs
-		this.currentX = 0 // Track the current position in X
-		this.currentY = 0
-		this.graphScore = 0 // score is not an actual score for now its just percentages
-		this._syncGameplayScale()
-		this._resetUserGraphPosition()
 		this.isGameActive = false
+		this.result = { accuracy: 0, reward: 0, failed: false }
+		this._target = []
+		this._line = []
 	}
+
+	// ─── Notification (task showing) ──────────────────────────────────────────
 
 	showTask() {
 		this._clearMiss()
@@ -76,30 +58,83 @@ export default class Graph extends EventEmitter {
 		this._notification.classList.remove('is-missed', 'is-urgent')
 	}
 
-	playTask(side) {
-		this._side = side
-		this._bindEvents()
+	// ─── Activity (task playing) ──────────────────────────────────────────────
 
-		this._notification.classList.remove('is-visible')
+	playTask() {
+		this._notification.classList.remove('is-visible', 'is-urgent')
 		this._activity.classList.add('is-visible')
 		this._setupCanvas()
-		this.originalGraph = this._generateRandomGraph()
-		this._resetUserGraphPosition({ seedGraph: true })
 
+		this._target = this._generateTarget()
+		this._x = 0
+		this._y = this._targetYAt(0)
+		this._line = [{ x: this._x, y: this._y }]
+		this._errorSum = 0
+		this._samples = 0
+		this._steer = 0
+
+		addEventListener('keydown', this._handleKeyDown)
+		addEventListener('keyup', this._handleKeyUp)
 		this.isGameActive = true
 	}
 
-	end() {
-		// make element blink opacity 3 times
+	/** Random walk across the screen: a believable stock chart */
+	_generateTarget() {
+		const points = []
+		let y = 0.3 + Math.random() * 0.4
+		for (let i = 0; i < TARGET_POINTS; i++) {
+			points.push({ x: i / (TARGET_POINTS - 1), y })
+			y = Math.min(0.9, Math.max(0.1, y + (Math.random() - 0.5) * 0.8))
+		}
+		return points
+	}
+
+	_targetYAt(x) {
+		const t = x * (TARGET_POINTS - 1)
+		const i = Math.min(TARGET_POINTS - 2, Math.floor(t))
+		const a = this._target[i]
+		const b = this._target[i + 1]
+		return a.y + (b.y - a.y) * (t - i)
+	}
+
+	update(delta = 0) {
+		if (!this.isGameActive) return
+
+		this._x = Math.min(1, this._x + delta / SETTINGS.graphDuration)
+		this._y = Math.min(1, Math.max(0, this._y + this._steer * SETTINGS.graphSteer * delta))
+		this._line.push({ x: this._x, y: this._y })
+
+		this._errorSum += Math.abs(this._y - this._targetYAt(this._x))
+		this._samples++
+
+		this._draw()
+
+		if (this._x >= 1) this._finish()
+	}
+
+	/** 1 = perfect, 0 = on average a quarter of the screen away from the curve */
+	get accuracy() {
+		if (!this._samples) return 1
+		return Math.max(0, 1 - (this._errorSum / this._samples) * ACCURACY_STRICTNESS)
+	}
+
+	_finish() {
+		this.isGameActive = false
+		this._removeKeys()
+
+		const accuracy = this.accuracy
+		const failed = accuracy < SETTINGS.failBelowAccuracy
+		const reward = Math.round(SETTINGS.reward * accuracy)
+		this.result = { accuracy, reward, failed }
+
+		// Blink the "completed" stamp, then tell the computer
 		gsap.to(this._completedElement, {
 			duration: 0.4,
 			autoAlpha: 1,
 			repeat: 4,
 			yoyo: true,
 			ease: 'steps(1)',
-			onComplete: () => {
-				this.trigger('end') // call to parent
-			},
+			onComplete: () => this.trigger('end'),
 		})
 	}
 
@@ -110,16 +145,7 @@ export default class Graph extends EventEmitter {
 
 	reset() {
 		this.isGameActive = false
-		this.graphScore = 0
-		this._resetUserGraphPosition()
-
-		this._joystickInterval && clearInterval(this._joystickInterval)
-		this._joystickInterval = null
-		this._joystickBottom = false
-		this._joystickTop = false
-
-		removeEventListener('keydown', this._handleKeyDown)
-		removeEventListener('keyup', this._handleKeyUp)
+		this._removeKeys()
 
 		gsap.killTweensOf(this._completedElement)
 		this._clearMiss()
@@ -128,225 +154,82 @@ export default class Graph extends EventEmitter {
 		gsap.set(this._completedElement, { autoAlpha: 0 })
 	}
 
-	_setupCanvas() {
-		this._displayWidth = this._graphCanvas.clientWidth
-		this._displayHeight = this._graphCanvas.clientHeight
-
-		if (!this._displayWidth || !this._displayHeight) return
-
-		this._pixelRatio = 1
-
-		this._graphCanvas.width = this._displayWidth * this._pixelRatio
-		this._graphCanvas.height = this._displayHeight * this._pixelRatio
-
-		this.context = this._graphCanvas.getContext('2d')
-		this.context.setTransform(this._pixelRatio, 0, 0, this._pixelRatio, 0, 0)
-		this.context.imageSmoothingEnabled = false
-
-		this._syncGameplayScale()
-	}
-
-	_syncGameplayScale() {
-		if (!this._displayWidth || !this._displayHeight) return
-
-		const scaleX = this._displayWidth / GRAPH_REFERENCE.width
-		const scaleY = this._displayHeight / GRAPH_REFERENCE.height
-
-		this.drawingSpeed = SETTINGS.graphSpeed * scaleX
-		this._verticalStep = SETTINGS.graphStep * scaleY
-	}
-
-	_scaleGraphPoint({ x, y }) {
-		const scaleX = this._displayWidth / GRAPH_REFERENCE.width
-		const scaleY = this._displayHeight / GRAPH_REFERENCE.height
-
-		return {
-			x: x * scaleX,
-			y: y * scaleY,
-		}
-	}
-
-	_getGraphStartPoint() {
-		return this._scaleGraphPoint(GRAPH_TEMPLATE[0])
-	}
-
-	_resetUserGraphPosition({ seedGraph = false } = {}) {
-		const start = this._getGraphStartPoint()
-		this.currentX = start.x
-		this.currentY = start.y
-		this.userGraph = seedGraph ? [{ x: start.x, y: start.y }] : []
-	}
-
 	resize() {
 		this._setupCanvas()
-		this.originalGraph = this._generateRandomGraph()
+		if (this.isGameActive) this._draw()
+	}
 
-		if (!this.isGameActive) {
-			this._resetUserGraphPosition()
+	// ─── Input ────────────────────────────────────────────────────────────────
+
+	_handleKeyDown = (event) => {
+		if (event.key === 'ArrowUp') this._steer = -1
+		else if (event.key === 'ArrowDown') this._steer = 1
+	}
+
+	_handleKeyUp = (event) => {
+		if ((event.key === 'ArrowUp' && this._steer === -1) || (event.key === 'ArrowDown' && this._steer === 1)) {
+			this._steer = 0
 		}
 	}
 
-	update() {
-		if (!this.isGameActive) return
-		this._draw()
+	_removeKeys() {
+		removeEventListener('keydown', this._handleKeyDown)
+		removeEventListener('keyup', this._handleKeyUp)
+		this._steer = 0
 	}
 
-	// Generate a random trading graph to follow
-	_generateRandomGraph() {
-		if (!this._displayWidth || !this._displayHeight) return []
+	// ─── Drawing ──────────────────────────────────────────────────────────────
 
-		return GRAPH_TEMPLATE.map((point) => this._scaleGraphPoint(point))
-	}
+	_setupCanvas() {
+		this._width = this._graphCanvas.clientWidth
+		this._height = this._graphCanvas.clientHeight
+		if (!this._width || !this._height) return
 
-	_drawOriginalGraph() {
-		this.context.beginPath()
-		this.originalGraph.forEach((point, index) => {
-			if (index === 0) {
-				this.context.moveTo(point.x, point.y)
-			} else {
-				this.context.lineTo(point.x, point.y)
-			}
-		})
-		this.context.strokeStyle = '#CCCCCC' // Light gray color for the original graph
-		this.context.lineWidth = 1 // Slightly thicker line for better visibility
-		this.context.stroke()
+		this._graphCanvas.width = this._width
+		this._graphCanvas.height = this._height
+		this.context = this._graphCanvas.getContext('2d')
+		this.context.imageSmoothingEnabled = false
 	}
 
 	_draw() {
-		this.context.fillStyle = '#FFFFFF'
-		this.context.fillRect(0, 0, this._displayWidth, this._displayHeight)
+		if (!this.context) return
+		const ctx = this.context
+		const w = this._width
+		const h = this._height
 
-		this._drawGrid()
-		this._drawOriginalGraph()
-		this._drawUserGraph()
-		this._calculateScore()
-	}
+		ctx.fillStyle = '#FFFFFF'
+		ctx.fillRect(0, 0, w, h)
 
-	_drawGrid() {
-		const gridY = Math.max(5, Math.round(this._displayHeight / GRAPH_REFERENCE.height) * 5)
-		const gridX = Math.max(10, Math.round(this._displayWidth / GRAPH_REFERENCE.width) * 10)
+		// Grid
+		ctx.strokeStyle = '#EEEEEE'
+		ctx.lineWidth = 1
+		for (let y = 0; y <= h; y += h / 8) this._segment(0, y, w, y)
+		for (let x = 0; x <= w; x += w / 10) this._segment(x, 0, x, h)
 
-		for (let y = 0; y <= this._displayHeight; y += gridY) {
-			this.context.beginPath()
-			this.context.moveTo(0, y)
-			this.context.lineTo(this._displayWidth, y)
-			this.context.strokeStyle = '#EEEEEE'
-			this.context.lineWidth = 1
-			this.context.stroke()
+		// Target curve
+		ctx.strokeStyle = '#BBBBBB'
+		ctx.beginPath()
+		this._target.forEach((p, i) => (i ? ctx.lineTo(p.x * w, p.y * h) : ctx.moveTo(p.x * w, p.y * h)))
+		ctx.stroke()
+
+		// Player line: green going up, red going down
+		ctx.lineWidth = 2
+		for (let i = 1; i < this._line.length; i++) {
+			const prev = this._line[i - 1]
+			const curr = this._line[i]
+			ctx.strokeStyle = curr.y < prev.y ? '#1f9d3a' : curr.y > prev.y ? '#e0201b' : '#333333'
+			this._segment(prev.x * w, prev.y * h, curr.x * w, curr.y * h)
 		}
 
-		for (let x = 0; x <= this._displayWidth; x += gridX) {
-			this.context.beginPath()
-			this.context.moveTo(x, 0)
-			this.context.lineTo(x, this._displayHeight)
-			this.context.strokeStyle = '#EEEEEE'
-			this.context.stroke()
-		}
+		const percent = Math.round(this.accuracy * 100)
+		this._scoreNumber.textContent = `${percent}%`
+		this._scoreNumber.style.backgroundColor = this.accuracy >= SETTINGS.failBelowAccuracy ? 'green' : 'red'
 	}
 
-	_drawUserGraph() {
-		if (this.userGraph.length > 1) {
-			for (let i = 1; i < this.userGraph.length; i++) {
-				const prev = this.userGraph[i - 1]
-				const curr = this.userGraph[i]
-
-				this.context.beginPath()
-				this.context.moveTo(prev.x, prev.y)
-				this.context.lineTo(curr.x, curr.y)
-				this.context.strokeStyle = curr.y < prev.y ? 'green' : 'red' // Red if going down, green if up
-				this.context.stroke()
-			}
-		}
-	}
-
-	// _calculateScore() {
-	//     const maxSamplePoints = 50;  // Number of points to compare (fewer points for better performance)
-	//     const userGraphLength = Math.min(this.userGraph.length, this.originalGraph.length);  // Use the shorter graph
-	//     const step = Math.max(1, Math.floor(userGraphLength / maxSamplePoints));  // Ensure we don’t step too fast
-
-	//     let totalDifference = 0;
-	//     let pointsCompared = 0;
-
-	//     // Sample fewer points to avoid too many comparisons
-	//     for (let i = 0; i < userGraphLength; i += step) {
-	//         const originalPoint = this.originalGraph[i];
-	//         const userPoint = this.userGraph[i];
-
-	//         if (originalPoint && userPoint) {
-	//             const distance = Math.abs(originalPoint.y - userPoint.y);  // Only compare Y values
-	//             totalDifference += distance;
-	//             pointsCompared++;
-	//         }
-
-	//         // If the total difference is getting too high early, we can stop
-	//         if (totalDifference > 10000) {  // Example threshold, adjust as needed
-	//             break;
-	//         }
-	//     }
-
-	//     // Prevent division by zero and ensure maxDifference is correctly calculated
-	//     const maxDifference = this._displayHeight * pointsCompared;
-	//     const accuracy = Math.max(0, (1 - totalDifference / maxDifference)) * 100;
-
-	//     // Display score
-	//     this._scoreNumber.innerHTML = `${accuracy.toFixed(2)}%`;
-	//     this._scoreNumber.style.backgroundColor = accuracy > 50 ? 'green' : 'red';
-	// }
-
-	_calculateScore() {
-		// Update the score display
-		this._scoreNumber.innerHTML = `${this.graphScore.toFixed(0)}%`
-		this._scoreNumber.style.backgroundColor = this.graphScore >= 0 ? 'green' : 'red'
-	}
-
-	// on event joystick up set up boolean to false
-	// then on update if event push up or down on graph then
-	_bindEvents() {
-		addEventListener('keydown', this._handleKeyDown)
-		addEventListener('keyup', this._handleKeyUp)
-
-		this._joystickInterval = window.setInterval(() => {
-			if (!this.isGameActive) return
-			const step = this._verticalStep ?? 5
-			if (this._joystickBottom) {
-				this.currentY = Math.max(0, this.currentY + step) // Move up
-				if (this.graphScore > 0) this.graphScore = 0
-				this.graphScore -= 1
-				this._calculateScore() // Update score for ArrowUp
-
-				this.currentX += this.drawingSpeed // Move horizontally at a constant speed
-				this.userGraph.push({ x: this.currentX, y: this.currentY })
-			} else if (this._joystickTop) {
-				this.currentY = Math.min(this._displayHeight, this.currentY - step)
-				if (this.graphScore < 0) this.graphScore = 0
-				this.graphScore += 1
-				this._calculateScore() // Update score for ArrowUp
-
-				this.currentX += this.drawingSpeed // Move horizontally at a constant speed
-				this.userGraph.push({ x: this.currentX, y: this.currentY })
-			}
-
-			if (this.currentX >= this._displayWidth) {
-				this.isGameActive = false
-
-				this.end()
-			}
-		}, 100)
-	}
-
-	_handleKeyDown = (e) => {
-		if (e.key === 'ArrowUp') {
-			this._joystickTop = true
-		} else if (e.key === 'ArrowDown') {
-			this._joystickBottom = true
-		}
-	}
-
-	_handleKeyUp = (e) => {
-		if (e.key === 'ArrowUp') {
-			this._joystickTop = false
-		} else if (e.key === 'ArrowDown') {
-			this._joystickBottom = false
-		}
+	_segment(x1, y1, x2, y2) {
+		this.context.beginPath()
+		this.context.moveTo(x1, y1)
+		this.context.lineTo(x2, y2)
+		this.context.stroke()
 	}
 }
