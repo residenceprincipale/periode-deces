@@ -79,18 +79,6 @@ export default class Camera {
 		this.scene.add(this.cameraGroup);     // Add the group to the scene
 	}
 
-	/** Quick choppy screen shake (missed / failed task). Moves the group on x only: the breathing tween owns y. */
-	shake(strength = 0.04) {
-		this._shakeTl?.kill()
-		this.cameraGroup.position.x = 0
-		this._shakeTl = gsap
-			.timeline()
-			.to(this.cameraGroup.position, { x: strength, duration: 0.05, ease: 'steps(1)' })
-			.to(this.cameraGroup.position, { x: -strength, duration: 0.05, ease: 'steps(1)' })
-			.to(this.cameraGroup.position, { x: strength * 0.5, duration: 0.05, ease: 'steps(1)' })
-			.to(this.cameraGroup.position, { x: 0, duration: 0.05, ease: 'steps(1)' })
-	}
-
 	// Setup a breathing animation using GSAP on the camera group
 	setupIdleAnimation() {
 		gsap.to(this.cameraGroup.position, {

@@ -72,10 +72,12 @@ Status: done · Role: dev
 Notes (shipped): `activities/Graph.js` rewritten (dark exchange window, `{crypto}/USDT` pair, fake price ticker, accuracy chip, "ALIGNÉ ✓ / ▲ REMONTE" badge and a yellow tolerance band, → boost = `tasks.computer.graphBoostFactor`; accuracy is now integrated over distance). `activities/placement.js` puts the notifications, graph and mail windows at random spots. Mail is keyboard only (Enter sends, even during a call: dialogue and nods are Space only now). `Computer/Ads.js` + `src/ads.js`: ads pop while the computer task is active, from day 3 (`unlocks.ads`, `ads.*` settings); clicking the ad body opens another one. The old graph PNGs (graph-top/bottom, completed, benef-graph) were removed. A-002 (mail art) can now restyle `.mail-window`, `.trade-window` and `.ad` freely.
 
 ### G-4 · Readability & feedback
-Status: ready · Role: dev
+Status: done · Role: dev
 - **G-4a** circular arrow indicator spinning around the fan blades while the fan task waits + a bigger invisible grab zone.
 - **G-4b** smoke and wind: soft round puffs instead of squares, fewer/slower; wind as thin curved streaks.
 - **G-4c** replace the camera shake (owner dislikes it). Recommended: the object itself reacts (phone slammed, monitor glitch, fan sparks) + a big stamped "RATÉ" with a sound. Other options offered: red edge flash, hit-stop freeze, K€ counter flashing "−X K€".
+
+Notes (shipped): `.fan-hint` (index.html) is a spinning dashed arrow placed by `Fan._updateHint()` from the blades' projection, with the turns left (×4…), red when urgent, dimmed while you crank. An invisible sphere (`fanGrabZone`, child of the blades) widens the grab zone; any drag direction now cranks (a vertical-only drag used to do nothing). Smoke and air use canvas textures from `utils/particleTextures.js` (lumpy puffs that grow, slow and turn; thin curved wavy gusts), at lower rates. The camera shake is gone: on a miss the task `flinch()`es (rocks on its base, `Task.onFlinch`; the computer glitches its screen instead, the colleague does nothing) under a `stamp()` "RATÉ" (`utils/screen.js`); a botched task gets "BÂCLÉ". `OfficeGrid` skips invisible meshes.
 
 ### G-5 · Living office (later)
 Status: proposed · Role: dev + design

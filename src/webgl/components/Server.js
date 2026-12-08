@@ -4,12 +4,19 @@ import Component from 'core/Component.js'
 import Experience from 'core/Experience.js'
 import { worldToScreen } from '@/webgl/utils/screen.js'
 import { beep, noise } from '@/webgl/utils/sound.js'
+import { createPuffTexture, createStreakTexture } from '@/webgl/utils/particleTextures.js'
 
 const BASE_COLOR = new Color(0x333333)
 const HOT_COLOR = new Color(0xff2a00)
-const LED_COLORS = { ok: new Color(0x3cb043), warm: new Color(0xfcb637), hot: new Color(0xfe0d0d), off: new Color(0x111111) }
-const SMOKE_COUNT = 16
-const AIR_COUNT = 10
+const LED_COLORS = {
+	ok: new Color(0x3cb043),
+	warm: new Color(0xfcb637),
+	hot: new Color(0xfe0d0d),
+	off: new Color(0x111111),
+}
+const SMOKE_COUNT = 14
+const AIR_COUNT = 8
+const PUFF_SHAPES = 3
 const ALARM_FROM_HEAT = 0.75
 const SMOKE_FROM_HEAT = 0.45
 
@@ -43,8 +50,16 @@ export default class Server extends Component {
 
 		this._setMesh(desk)
 		this._createLeds()
-		this._smoke = this._createParticles(SMOKE_COUNT, new PlaneGeometry(0.22, 0.22), 0x2e2a26)
-		this._air = this._createParticles(AIR_COUNT, new PlaneGeometry(0.16, 0.018), 0xe8f4ff)
+		// Soft lumpy puffs (a few shapes) and thin curved gusts, instead of flat squares
+		const puffs = Array.from({ length: PUFF_SHAPES }, (_, i) => createPuffTexture(i))
+		this._smoke = this._createParticles(
+			SMOKE_COUNT,
+			new PlaneGeometry(0.34, 0.34),
+			0x3a3430,
+			(i) => puffs[i % PUFF_SHAPES],
+		)
+		const streak = createStreakTexture()
+		this._air = this._createParticles(AIR_COUNT, new PlaneGeometry(0.3, 0.075), 0xe8f4ff, () => streak)
 	}
 
 	_setMesh(desk) {
@@ -71,15 +86,15 @@ export default class Server extends Component {
 		})
 	}
 
-	_createParticles(count, geometry, color) {
-		return Array.from({ length: count }, () => {
+	_createParticles(count, geometry, color, textureAt) {
+		return Array.from({ length: count }, (_, i) => {
 			const mesh = new Mesh(
 				geometry,
-				new MeshBasicMaterial({ color, transparent: true, opacity: 0, depthWrite: false }),
+				new MeshBasicMaterial({ color, map: textureAt(i), transparent: true, opacity: 0, depthWrite: false }),
 			)
 			mesh.visible = false
 			this.add(mesh)
-			return { mesh, life: 0, maxLife: 1, velocity: new Vector3() }
+			return { mesh, life: 0, maxLife: 1, velocity: new Vector3(), spin: 0, roll: 0, phase: 0 }
 		})
 	}
 
@@ -157,45 +172,59 @@ export default class Server extends Component {
 	}
 
 	_updateSmoke(delta) {
-		const rate = this.heat > SMOKE_FROM_HEAT ? ((this.heat - SMOKE_FROM_HEAT) / (1 - SMOKE_FROM_HEAT)) * 12 : 0
+		const rate = this.heat > SMOKE_FROM_HEAT ? ((this.heat - SMOKE_FROM_HEAT) / (1 - SMOKE_FROM_HEAT)) * 7 : 0
 		this._smokeBudget = (this._smokeBudget || 0) + rate * delta
 		while (this._smokeBudget >= 1) {
 			this._smokeBudget--
 			this._emitSmoke()
 		}
 		this._updateParticles(this._smoke, delta, (p, t) => {
-			p.mesh.scale.setScalar(0.6 + t * 1.8)
-			p.mesh.material.opacity = 0.9 * (1 - t * t)
+			// Grows and slows down as it spreads, slowly turning
+			p.mesh.scale.setScalar(0.5 + Math.sqrt(t) * 1.6)
+			p.velocity.multiplyScalar(1 - delta * 0.6)
+			p.roll += p.spin * delta
+			p.mesh.rotateZ(p.roll)
+			p.mesh.material.opacity = 0.85 * Math.min(1, t * 6) * (1 - t * t)
 		})
 	}
 
 	_emitSmoke(big = false) {
 		const p = this._smoke.find((particle) => particle.life <= 0)
 		if (!p) return
-		p.maxLife = big ? 2.4 : 1.8 + Math.random() * 0.6
+		p.maxLife = big ? 3 : 2.4 + Math.random() * 0.8
 		p.life = p.maxLife
 		p.mesh.position.copy(this._smokeOrigin).add(new Vector3(-Math.random() * 0.3, 0, (Math.random() - 0.5) * 0.3))
 		// Mostly sideways toward the desk, so it drifts into the frame even when the server is off-screen
-		p.velocity.set(0.8 + Math.random() * 0.4, 0.18 + Math.random() * 0.15, 0.1)
+		p.velocity.set(0.6 + Math.random() * 0.3, 0.14 + Math.random() * 0.12, 0.08)
 		if (big) p.velocity.multiplyScalar(1.4)
+		p.roll = Math.random() * Math.PI * 2
+		p.spin = (Math.random() - 0.5) * 0.8
 	}
 
 	/** Air puffs from the crank fan to the server while cranking */
 	_updateAir(delta) {
 		if (this._fan.isCranking) {
-			this._airBudget = (this._airBudget || 0) + 14 * delta
+			this._airBudget = (this._airBudget || 0) + 8 * delta
 			while (this._airBudget >= 1) {
 				this._airBudget--
 				const p = this._air.find((particle) => particle.life <= 0)
 				if (!p) break
-				p.maxLife = 0.45
+				p.maxLife = 0.7
 				p.life = p.maxLife
-				p.mesh.position.copy(this._fan.airOrigin).add(new Vector3(0, (Math.random() - 0.5) * 0.25, (Math.random() - 0.5) * 0.2))
+				p.mesh.position
+					.copy(this._fan.airOrigin)
+					.add(new Vector3(0, (Math.random() - 0.5) * 0.25, (Math.random() - 0.5) * 0.2))
 				p.velocity.subVectors(this._airTarget, p.mesh.position).divideScalar(p.maxLife)
+				p.phase = Math.random() * Math.PI * 2
+				p.roll = (Math.random() - 0.5) * 0.4
 			}
 		}
 		this._updateParticles(this._air, delta, (p, t) => {
-			p.mesh.material.opacity = 0.8 * Math.sin(t * Math.PI)
+			// A little wavy on the way, stretching as it goes
+			p.mesh.position.y += Math.sin(t * Math.PI * 2 + p.phase) * delta * 0.25
+			p.mesh.rotateZ(p.roll)
+			p.mesh.scale.set(0.7 + t * 0.6, 1, 1)
+			p.mesh.material.opacity = 0.7 * Math.sin(t * Math.PI)
 		})
 	}
 

@@ -1,4 +1,5 @@
 import { Box3, Vector3 } from 'three/webgpu'
+import { gsap } from 'gsap'
 import Component from 'core/Component.js'
 import Experience from 'core/Experience.js'
 
@@ -47,6 +48,14 @@ export default class Task extends Component {
 			this._anchor = new Vector3((box.min.x + box.max.x) / 2, box.max.y + 0.05, (box.min.z + box.max.z) / 2)
 		}
 		return this._anchor
+	}
+
+	/**
+	 * Physical reaction to a miss or a botched task (G-4c, instead of a camera shake).
+	 * Default: the object rocks on its base, choppy. Override onFlinch() for objects that can't move.
+	 */
+	flinch() {
+		this.onFlinch()
 	}
 
 	/** 0 = just appeared … 1 = about to be missed. Always 0 when not waiting for the player. */
@@ -137,5 +146,38 @@ export default class Task extends Component {
 	}
 	/** @param {'idle'|'showing'|'playing'} _previousState state before the reset */
 	onReset(_previousState) {}
+
+	onFlinch() {
+		if (!this.parent) return
+		this._flinchTl?.progress(1).kill()
+
+		// Rock around the bottom centre of the object (component origins are often far from the mesh)
+		const box = new Box3().setFromObject(this)
+		const pivot = this.parent.worldToLocal(
+			new Vector3((box.min.x + box.max.x) / 2, box.min.y, (box.min.z + box.max.z) / 2),
+		)
+		const position = this.position.clone()
+		const angle = this.rotation.z
+		const offset = position.clone().sub(pivot)
+		const state = { angle: 0, hop: 0 }
+
+		const apply = () => {
+			const cos = Math.cos(state.angle)
+			const sin = Math.sin(state.angle)
+			this.rotation.z = angle + state.angle
+			this.position.set(
+				pivot.x + offset.x * cos - offset.y * sin,
+				pivot.y + offset.x * sin + offset.y * cos + state.hop,
+				position.z,
+			)
+		}
+		const step = { duration: 0.06, ease: 'steps(1)', onUpdate: apply }
+		this._flinchTl = gsap
+			.timeline({ onComplete: () => (this.position.copy(position), (this.rotation.z = angle)) })
+			.to(state, { angle: 0.14, hop: 0.06, ...step })
+			.to(state, { angle: -0.1, hop: 0.02, ...step })
+			.to(state, { angle: 0.05, hop: 0, ...step })
+			.to(state, { angle: 0, ...step })
+	}
 	onUpdate(_delta) {}
 }

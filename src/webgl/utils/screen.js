@@ -36,3 +36,25 @@ export function floatingText(worldPosition, text, tone = 'info') {
 		.to(element, { y: -70, duration: 1.2, ease: 'steps(12)' }, 0)
 		.to(element, { autoAlpha: 0, duration: 0.3, ease: 'steps(3)' }, 0.9)
 }
+
+/**
+ * Big rubber stamp slammed at a world position, e.g. "RATÉ" on a missed task. Replaces the camera shake (G-4c).
+ * @param {Vector3} worldPosition
+ * @param {string} text
+ * @param {'loss'|'warn'} tone
+ */
+export function stamp(worldPosition, text, tone = 'loss') {
+	const { x, y } = worldToScreen(worldPosition)
+	const element = document.createElement('div')
+	element.className = `stamp stamp--${tone} pixelated`
+	element.textContent = text
+	element.style.left = `${x}px`
+	element.style.top = `${y}px`
+	element.style.rotate = `${-14 + Math.random() * 10}deg`
+	document.body.appendChild(element)
+
+	gsap
+		.timeline({ onComplete: () => element.remove() })
+		.from(element, { scale: 2.6, autoAlpha: 0, duration: 0.12, ease: 'steps(3)' })
+		.to(element, { autoAlpha: 0, duration: 0.3, ease: 'steps(3)' }, 1.1)
+}

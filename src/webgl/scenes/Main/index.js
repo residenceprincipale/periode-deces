@@ -17,7 +17,7 @@ import { isContinueKey, matchesKey, MUTE_KEY } from '@/webgl/utils/keyboardContr
 import gameSettings from '@/game-settings.json'
 import TaskTimers from 'components/TaskTimers.js'
 import Hud from './Hud.js'
-import { floatingText } from 'utils/screen.js'
+import { floatingText, stamp } from 'utils/screen.js'
 import { coin, fanfare, thud, registerSounds, toggleMute, isMuted } from 'utils/sound.js'
 import { dayReviewLines, bossLines } from '@/subtitles.js'
 import { createTextContext } from 'utils/text.js'
@@ -121,9 +121,6 @@ export default class Main {
 		/** every Task (spawnable + focus), for update/reset/score */
 		this._allTasks = [...this.tasks, ...this.focusTasks]
 		this._taskTimers = new TaskTimers(this.tasks)
-		this._allTasks.forEach((task) => {
-			task.on('task:miss', () => floatingText(task.anchor, 'Raté !', 'loss'))
-		})
 
 		if (this.experience.debug.active) this._setDebugEvents()
 	}
@@ -168,20 +165,25 @@ export default class Main {
 		})
 	}
 
-	/** Feedback that isn't gameplay: shake + thud on bad outcomes, ka-ching on rewards, per-day stats for the review */
+	/**
+	 * Feedback that isn't gameplay: on a miss the object flinches under a "RATÉ" stamp (botched: "BÂCLÉ"),
+	 * thud on bad outcomes, ka-ching on rewards, per-day stats for the review
+	 */
 	_createJuice() {
-		const camera = this.experience.camera
 		this._resetDayStats()
 
 		this._allTasks.forEach((task) => {
 			task.on('task:miss', () => {
 				this._dayStats.miss++
-				camera.shake(0.06)
+				task.flinch()
+				stamp(task.anchor, 'RATÉ')
 				thud()
 			})
 			task.on('task:fail', (reward) => {
 				this._dayStats.fail++
-				camera.shake(0.03)
+				task.flinch()
+				// The colleague shows his own penalty ("Objectif +5 K€")
+				if (task !== this.head) stamp(task.anchor, 'BÂCLÉ', 'warn')
 				if (reward > 0) coin()
 				else thud()
 			})

@@ -12,7 +12,6 @@ const IDLE_Y = 2
 const TALKING_Y = 2.8
 const CHAR_DELAY = 0.025
 
-
 /**
  * The colleague pops over the cubicle wall and tells a story nobody asked for.
  * He talks on his own; every few lines he asks "… hein ?" and you must nod (Space)
@@ -69,7 +68,13 @@ export default class Head extends Task {
 
 	_startBobbing() {
 		this._rotationTl = gsap.to(this.mesh.rotation, { x: -0.05, yoyo: true, repeat: -1, ease: 'none', duration: 0.5 })
-		this._positionTl = gsap.to(this.mesh.position, { y: '-=0.015', yoyo: true, repeat: -1, ease: 'none', duration: 0.7 })
+		this._positionTl = gsap.to(this.mesh.position, {
+			y: '-=0.015',
+			yoyo: true,
+			repeat: -1,
+			ease: 'none',
+			duration: 0.7,
+		})
 	}
 
 	// ─── Story flow ───────────────────────────────────────────────────────────
@@ -84,7 +89,9 @@ export default class Head extends Task {
 		const text = asksNod ? `${lineText.replace(/[.!…]+$/, '')}${this._text(colleagueQuestionTags)}` : lineText
 
 		this._step = { type: 'typing' }
-		this.experience.subtitlesManager.say(text, () => (asksNod ? this._askNod() : this._hold()), { charDelay: CHAR_DELAY })
+		this.experience.subtitlesManager.say(text, () => (asksNod ? this._askNod() : this._hold()), {
+			charDelay: CHAR_DELAY,
+		})
 	}
 
 	/** Line fully typed: keep it on screen a moment, then the next one */
@@ -120,21 +127,29 @@ export default class Head extends Task {
 
 		if (this._missedNods >= SETTINGS.maxMissedNods) {
 			this._step = { type: 'typing' }
-			this.experience.subtitlesManager.say(this._text(colleagueReactions.vexed), () => this._hold(SETTINGS.lineHold, () => this._finish(false)), {
-				charDelay: CHAR_DELAY,
-			})
+			this.experience.subtitlesManager.say(
+				this._text(colleagueReactions.vexed),
+				() => this._hold(SETTINGS.lineHold, () => this._finish(false)),
+				{
+					charDelay: CHAR_DELAY,
+				},
+			)
 			return
 		}
 
 		this._step = { type: 'typing' }
-		this.experience.subtitlesManager.say(this._text(colleagueReactions.missed), () => {
-			this._hold(SETTINGS.lineHold * 0.6, () => {
-				// He starts over a few lines back (and the next "hein ?" comes after the rewound lines)
-				this._lineIndex = Math.max(0, this._lineIndex - SETTINGS.rewindLines + 1)
-				this._linesSinceNod = 0
-				this._sayLine()
-			})
-		}, { charDelay: CHAR_DELAY })
+		this.experience.subtitlesManager.say(
+			this._text(colleagueReactions.missed),
+			() => {
+				this._hold(SETTINGS.lineHold * 0.6, () => {
+					// He starts over a few lines back (and the next "hein ?" comes after the rewound lines)
+					this._lineIndex = Math.max(0, this._lineIndex - SETTINGS.rewindLines + 1)
+					this._linesSinceNod = 0
+					this._sayLine()
+				})
+			},
+			{ charDelay: CHAR_DELAY },
+		)
 	}
 
 	_finish(listened) {
@@ -192,6 +207,9 @@ export default class Head extends Task {
 	}
 
 	/** Back below the cubicle wall immediately, no dialogue. */
+	/** Leaving vexed is his reaction: no rocking (he's mid-animation) */
+	onFlinch() {}
+
 	onReset(previousState) {
 		this._stopTalking()
 		gsap.killTweensOf([this.mesh.position, this.mesh.rotation])

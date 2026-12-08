@@ -57,7 +57,7 @@ The full game loop is playable: endless days, five desk tasks, a daily K€ goal
 | 3D scene (desk, office, props, posters, wall fan with wind shader) | ✅ done, baked textures |
 | Render pipeline (WebGPU, pixelation and posterize post-process, CSS3D overlay) | ✅ done |
 | Start menu → "JOUR 1" splash → random task loop | ✅ works |
-| Task: **Server fan**, drag the blades 4 turns | ✅ works; cranking cools the server. `Server.js` shows heat (red tint, LEDs, smoke, left-edge vignette, °C label, alarm beep) and crashes (blue screen) on a miss. The model itself is still a grey box (A-001) |
+| Task: **Server fan**, drag the blades 4 turns | ✅ works; a spinning arrow with the turns left circles the fan, the grab zone is wider than the blades, any drag direction cranks; cranking cools the server. `Server.js` shows heat (red tint, LEDs, smoke, left-edge vignette, °C label, alarm beep) and crashes (blue screen) on a miss. The model itself is still a grey box (A-001) |
 | Task: **Graph** (KP Invest trading) | ✅ dark exchange window drawn in code (`{crypto}/USDT`), random spot on the screen; the curve opens with a drop; live "ALIGNÉ / REMONTE" badge; hold → to fast-forward (no extra pay); reward = `reward × accuracy` |
 | Task: **Phone** client call with QTE | ✅ works (Space to talk, Z/E/R keycaps for the QTE; a failed QTE pays less) |
 | **Colleague** "fake listening" | ✅ from day 3: random story, Space to nod at "hein ?", rewinds on a miss, leaves vexed (fail) after too many |
@@ -120,7 +120,7 @@ src/
       Fan.js, Phone.js, Computer/index.js (+ activities/Graph.js, Mail.js, placement.js, Ads.js)       # tasks; placement.js = random window spot on the 300×166 screen
       Head.js           # colleague "fake listening" focus task (stories in subtitles.js)
       Bubble.js         # CSS3D speech bubble attached to a 3D object
-    utils/              # keyboardControls (key constants), screen (worldToScreen, floatingText), text (pick, fillTemplate for `{placeholders}`), sound (THE audio system: file sounds via `play()`, synth beeps, master volume, mute), addObjectDebug, transformSettings, InputManager (fps debug cam only)
+    utils/              # keyboardControls (key constants), screen (worldToScreen, floatingText, stamp), particleTextures (soft smoke puff / air streak canvas textures), text (pick, fillTemplate for `{placeholders}`), sound (THE audio system: file sounds via `play()`, synth beeps, master volume, mute), addObjectDebug, transformSettings, InputManager (fps debug cam only)
 public/                 # models/*.glb (Draco), textures/, audio/, draco/
 docs/ART_PIPELINE.md    # how models/bakes are made and what names the code expects
 ```
@@ -135,7 +135,7 @@ idle ──show({ patience })──▶ showing ──play()──▶ playing ─
 reset() from any state ──▶ idle, silently
 ```
 
-- **Public API** (called by Main/input): `show({ patience })`, `play()`, `complete(reward)`, `fail(reward)`, `miss()`, `reset()`, `addPatience(seconds)`, `update(deltaSeconds)`.
+- **Public API** (called by Main/input): `show({ patience })`, `play()`, `complete(reward)`, `fail(reward)`, `miss()`, `reset()`, `addPatience(seconds)`, `update(deltaSeconds)`, `flinch()` (miss/botch reaction: Main calls it with a "RATÉ"/"BÂCLÉ" `stamp()`; override `onFlinch()` for objects that can't move).
 - **State getters:** `state`, `isIdle`, `isShowed`, `isPlaying`, `urgency` (0 → 1 while showing), `taskId` (the `game-settings.json` key; not `id`, which three.js reserves).
 - **Events:** `task:show`, `task:play`, `task:complete` [reward, task], `task:fail` [reward, task], `task:miss` [task].
 - **Subclasses only override hooks:** `onShow()`, `onPlay()`, `onEnd()` (after complete/fail), `onMiss()` (defaults to `onReset('showing')`), `onReset(previousState)`, `onUpdate(delta)`. Never assign `state` yourself.

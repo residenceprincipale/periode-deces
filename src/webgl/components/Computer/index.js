@@ -114,6 +114,16 @@ export default class Computer extends Task {
 		this._activity.missTask()
 	}
 
+	/** The monitor can't move (the HTML screen is glued separately): the screen glitches instead */
+	onFlinch() {
+		const screen = this.uiElement.element.firstElementChild
+		screen.classList.remove('is-glitching')
+		void screen.offsetWidth // restart the animation
+		screen.classList.add('is-glitching')
+		clearTimeout(this._glitchTimeout)
+		this._glitchTimeout = setTimeout(() => screen.classList.remove('is-glitching'), 400)
+	}
+
 	/** Back to idle immediately: no notification, no activity on screen. */
 	onReset() {
 		Object.values(this._activities).forEach((activity) => activity.reset())

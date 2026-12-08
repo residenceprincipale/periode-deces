@@ -50,7 +50,7 @@ export default class OfficeGrid extends Component {
 		for (const source of this._sources) {
 			source.updateMatrixWorld(true)
 			source.traverse((child) => {
-				if (!child.isMesh || this._skip(child)) return
+				if (!child.isMesh || !child.visible || this._skip(child)) return // invisible = helpers (fan grab zone)
 				const instanced = new InstancedMesh(child.geometry, child.material, offsets.length)
 				offsets.forEach((offset, i) => instanced.setMatrixAt(i, matrix.multiplyMatrices(offset, child.matrixWorld)))
 				instanced.instanceMatrix.needsUpdate = true
