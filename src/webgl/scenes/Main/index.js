@@ -35,16 +35,17 @@ export default class Main {
 		this._createSceneComponents()
 		this._createScore()
 		this._bindMenuControls()
+
+		// Debug: no start menu in the way (Space still starts the game)
+		if (this.experience.debug.active) gsap.set(this._startMenuElement, { autoAlpha: 0 })
 	}
 
 	_createScore() {
-		const scoreElement = document.querySelector('.score')
-		this._score = 0
-		scoreElement.textContent = this._score
+		this._scoreElement = document.querySelector('.score')
+		this._setScore(0)
 
-		const handleComplete = (score) => {
-			this._score += score
-			scoreElement.textContent = this._score
+		const handleComplete = (score = 0) => {
+			this._setScore(this._score + score)
 		}
 
 		this.tasks.forEach((task) => {
@@ -52,18 +53,29 @@ export default class Main {
 		})
 	}
 
-	_reset() {
-		this.tasks.forEach((task) => {
-			task.reset()
-		})
+	_setScore(score) {
+		this._score = score
+		this._scoreElement.textContent = this._score
+	}
 
-		this.focusTasks.forEach((task) => {
-			task.reset()
-		})
+	/** Stop spawning and put every task back to idle. */
+	_reset() {
+		this._startTimeline?.kill()
+		gsap.set(this._dayPanelElement, { autoAlpha: 0 })
+		this._stopSpawning()
+		this.tasks.forEach((task) => task.reset())
+		this.focusTasks.forEach((task) => task.reset())
+		this.experience.subtitlesManager.reset()
+		this._setScore(0)
 
 		this._isGameStarted = false
-
 		this._isGameOver = false
+	}
+
+	_restart() {
+		this._reset()
+		this._isGameStarted = true
+		this._playStartAnimation()
 	}
 
 	_createSceneComponents() {
@@ -100,19 +112,26 @@ export default class Main {
 			{ title: 'Graph', start: () => this.computer.playTask() },
 			{ title: 'Phone', start: () => this.phone.playTask() },
 			{ title: 'Head', start: () => this.head.playTask() },
+			{ title: 'Game over', start: () => this._playGameOverAnimation() },
+			{ title: 'Reset', start: () => this._reset() },
 		])
 	}
 
 	_randomTasks(timeout = 5000) {
-		setInterval(() => {
+		this._stopSpawning()
+		this._spawnInterval = setInterval(() => {
 			const randomIndex = Math.floor(Math.random() * this.tasks.length)
 			const randomTask = this.tasks[randomIndex]
 
 			if (randomTask.isPlaying || randomTask.isShowed) return
 			randomTask.showTask()
 
-			console.log('show task', randomTask)
 		}, timeout)
+	}
+
+	_stopSpawning() {
+		clearInterval(this._spawnInterval)
+		this._spawnInterval = null
 	}
 
 	_randomFocusTasks = (timeout = 30000) => {
@@ -147,7 +166,7 @@ export default class Main {
 	}
 
 	_playStartAnimation() {
-		const startTimeline = gsap.timeline()
+		const startTimeline = (this._startTimeline = gsap.timeline())
 
 		startTimeline.to(this._startMenuElement, { autoAlpha: 0, duration: 0.5, ease: 'sine.inOut' }, 0)
 		startTimeline.to(this._dayPanelElement, { autoAlpha: 1, duration: 0.25, ease: 'sine.inOut' }, 0)
@@ -168,17 +187,20 @@ export default class Main {
 	}
 
 	_playGameOverAnimation() {
-		const gameOverTimeline = gsap.timeline()
+		if (this._isGameOver) return
+		this._isGameOver = true
+		this._stopSpawning()
 
-		gameOverTimeline.to(this._gameOverElement, {
+		gsap.to(this._gameOverElement, {
 			opacity: 1,
 			duration: 0.25,
 			ease: 'sine.inOut',
 			onComplete: () => {
 				const handleKeyDown = (event) => {
-					if (isContinueKey(event)) {
-						window.location.reload()
-					}
+					if (!isContinueKey(event)) return
+					removeEventListener('keydown', handleKeyDown)
+					gsap.to(this._gameOverElement, { opacity: 0, duration: 0.25, ease: 'sine.inOut' })
+					this._restart()
 				}
 				addEventListener('keydown', handleKeyDown)
 			},

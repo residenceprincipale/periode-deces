@@ -87,10 +87,7 @@ export default class Fan extends Component {
 			this.isShowed = false
 			this._helixDirection = 0
 
-			setTimeout(() => {
-				this._targetRotation %= Math.PI * 2
-				this.helix.rotation.x = -this._targetRotation
-			}, 1000)
+			this._normalizeTimeout = setTimeout(() => this._normalizeRotation(), 1000)
 
 			this.trigger('task:complete', [this.score])
 		}
@@ -119,6 +116,24 @@ export default class Fan extends Component {
 		this.playTask()
 	}
 
+	// Keep the angle small so the lerp doesn't spin the blades back through every past turn
+	_normalizeRotation() {
+		this._targetRotation %= Math.PI * 2
+		this.helix.rotation.x = -this._targetRotation
+	}
+
+	/** Back to idle immediately: light off, not interactive. */
+	reset() {
+		clearTimeout(this._normalizeTimeout)
+		this.showTaskTl?.kill()
+		this.witness.material.color.set(0xffffff)
+		this._helixDirection = 0
+		this._normalizeRotation()
+		this.experience.canvas.style.cursor = ''
+		this.isPlaying = false
+		this.isShowed = false
+	}
+
 	update() {
 		this.helix.rotation.x = MathUtils.lerp(this.helix.rotation.x, -this._targetRotation, 0.01 * this.experience.time.delta)
 	}
@@ -130,5 +145,6 @@ export default class Fan extends Component {
 		this.helix.removeEventListener('drag', this._handleHelixDrag)
 		this.experience.interactionManager.removeInteractiveObject(this.helix)
 		this.showTaskTl?.kill()
+		clearTimeout(this._normalizeTimeout)
 	}
 }

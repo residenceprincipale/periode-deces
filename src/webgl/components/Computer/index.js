@@ -98,6 +98,14 @@ export default class Computer extends Component {
 		this._graphActivity.playTask(side)
 	}
 
+	/** Back to idle immediately: no notification, no activity on screen. */
+	reset() {
+		this._graphActivity.reset()
+		document.documentElement.style.cursor = ''
+		this.isPlaying = false
+		this.isShowed = false
+	}
+
 	_createMaterial() {
 		const texture = this.resources.items.bakeTexture
 		texture.channel = 1

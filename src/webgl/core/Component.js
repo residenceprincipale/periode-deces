@@ -125,7 +125,7 @@ export default class Component extends Object3D {
 			// Try to find callback in each namespace
 			for (const namespace in this.callbacks) {
 				if (this.callbacks[namespace] instanceof Object && this.callbacks[namespace][name.value] instanceof Array) {
-					this.callbacks[namespace][name.value].forEach(function (callback) {
+					[...this.callbacks[namespace][name.value]].forEach(function (callback) {
 						result = callback.apply(this, args)
 
 						if (typeof finalResult === 'undefined') {
@@ -143,7 +143,7 @@ export default class Component extends Object3D {
 				return this
 			}
 
-			this.callbacks[name.namespace][name.value].forEach(function (callback) {
+			[...this.callbacks[name.namespace][name.value]].forEach(function (callback) {
 				result = callback.apply(this, args)
 
 				if (typeof finalResult === 'undefined') finalResult = result

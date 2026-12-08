@@ -48,7 +48,7 @@ Completing tasks earns **K€**. The game runs in **endless days** ("JOUR 1, 2, 
 | Colleague | An obstacle task: he talks on his own and you must "fake listen" by pressing Space when he asks "hein ?". Miss it and he rewinds; miss too often and he complains to the manager. |
 | Game over | Camera zooms out over endless identical cubicles. Last-minute polish, low priority. |
 
-## 2. Current state (2026-12-08, commit `9844c93`)
+## 2. Current state (2026-12-08, after the P0 bug fixes)
 
 The game is a playable **prototype**, not a full game loop yet.
 
@@ -56,13 +56,14 @@ The game is a playable **prototype**, not a full game loop yet.
 |---|---|
 | 3D scene (desk, office, props, posters, wall fan with wind shader) | ✅ done, baked textures |
 | Render pipeline (WebGPU, pixelation and posterize post-process, CSS3D overlay) | ✅ done |
-| Start → "JOUR 1" splash → random task loop | ✅ works, but the start menu is hidden by CSS |
+| Start menu → "JOUR 1" splash → random task loop | ✅ works |
 | Task: **Server fan**, drag the blades 4 turns | ✅ works; the server itself has no heat feedback (flat grey box) |
 | Task: **Graph** (KP Invest trading) | ⚠️ works, scoring is fake |
-| Task: **Phone** client call with QTE | ❌ **softlocks** (deleted arcade-button images, keys not wired) |
+| Task: **Phone** client call with QTE | ✅ works (Space to talk, Z/E/R keycaps for the QTE; a failed QTE pays less) |
 | **Colleague** interruption | ⚠️ works alone, but its spawner is commented out |
 | Mail / Zoom computer activities | ❌ empty stubs |
-| Day progression, difficulty curve, missed-task penalty, game over, restart | ❌ not implemented (HTML/CSS for the day panel and game over exist) |
+| Day progression, difficulty curve, missed-task penalty | ❌ not implemented (HTML/CSS for the day panel exist) |
+| Game over and restart | ⚠️ restart without reload works, but nothing triggers game over yet (debug Events → "Game over") |
 | Sound | partial: phone ring/talk/hang-up, typewriter blip |
 
 ## 3. Running it
@@ -75,7 +76,7 @@ npm run dev          # vite on port 3000, root = src/
 - `http://localhost:3000/#debug` enables debug mode. It adds the three.js Inspector, a "Project" parameters panel, a **Save** button that writes tweaked values back into `*/settings.js` files (via a dev-only Vite middleware in `vite.config.js`), and an **Events** folder to trigger each task by hand.
 - `?scene=main|computer|single-cube` picks a scene (`src/webgl/scenes/config.js`). `main` is the game; the others are sandboxes.
 - `window.experience` is exposed globally for console poking. Example: `experience.activeScene.phone.showTask()`.
-- Current controls: **A** = continue/confirm, **↑/↓** = graph, **mouse drag** = fan, **click** = answer phone or open computer alert. T-001 moves the continue key to Space/Enter.
+- Controls: **Space/Enter** = continue/confirm, **Z E R** = phone QTE (shown as keycaps, in shuffled order), **↑/↓** = graph, **mouse drag** = fan, **click** = answer phone or open computer alert.
 - `.claude/launch.json` has a `dev` config on port 3011, because port 3000 is often taken on the owner's machine.
 - No tests, no linter script. Prettier config: tabs, single quotes, no semicolons, 120 cols (`.prettierrc`).
 
@@ -131,7 +132,7 @@ task.isPlaying  // bool: player is currently doing it
 task.showTask() // start the attention-grabbing state
 task.playTask() // enter the interactive state (Fan calls it from showTask directly)
 task.trigger('task:complete', [score])   // when done; Main adds score
-task.reset()    // CALLED by Main._reset() but only the Graph activity implements it (bug T-003)
+task.reset()    // back to idle immediately (no tween, no audio, no listeners). Main._reset() calls it on every task
 task.update()   // optional, called by Main.update() each frame (wired by hand per component)
 ```
 
@@ -150,8 +151,9 @@ task.update()   // optional, called by Main.update() each frame (wired by hand p
 
 ## 6. Known pitfalls
 
-- **Event listener leaks.** `Phone.playTask()` and `Head.playTask()` add `subtitlesManager.on('finish', …)` on every play and never remove it (T-002). Any listener on a shared manager must be removed when the task ends.
-- **`SubtitlesManager` is a single global channel.** Only one dialogue at a time. The phone and the colleague must not overlap.
+- **Listeners on shared managers must be removed.** Use a named arrow-function field and `off(name, fn)` when the task ends or resets (see `Phone._stopListening()`). Emitters iterate over a copy, so a handler may remove itself while firing.
+- **`SubtitlesManager` is a single global channel.** Only one dialogue at a time; the phone and the colleague must not overlap. `finish` passes `{ qteFailed }`. `reset()` stops a dialogue without emitting `finish`.
+- **Key prompts are keycaps, not images.** Use `createKeycap()` from `utils/keyboardControls.js`, or a `<span data-keycap="continue">` placeholder in `index.html` (replaced at startup by `mountContinueKeycaps()`).
 - **CSS3D layer sits above the canvas.** Clicks on the computer screen hit the DOM, not the raycaster. `Computer` wires both.
 - Raycast hover only updates on `mousemove`, so a click with no prior move hits nothing (matters for automated browser testing: hover first).
 - **`bakeTexture` is shared.** `Computer._createMaterial()` sets `texture.channel = 1` on it, which affects every material using it. Don't change it in one place expecting a local effect.

@@ -42,11 +42,12 @@ export default class Bubble {
 
 		this._bubbleCssObject.rotation.y = -0.5
 
-		this._bubbleCssObject.scale.set(0)
+		this._bubbleCssObject.scale.set(0, 0, 0)
 		this._bubbleCssObject.visible = false
 	}
 
 	display() {
+		this.reset()
 		const tl = gsap.timeline({
 			defaults: {
 				duration: 0.5,
@@ -83,7 +84,9 @@ export default class Bubble {
 		tl.to(
 			this._bubbleCssObject.position,
 			{
-				...this._bindObject.position,
+				x: this._bindObject.position.x,
+				y: this._bindObject.position.y,
+				z: this._bindObject.position.z,
 			},
 			0
 		)
@@ -99,5 +102,13 @@ export default class Bubble {
 			},
 			0
 		)
+	}
+
+	/** Hide instantly and put the bubble back on its anchor. */
+	reset() {
+		gsap.killTweensOf([this._bubbleCssObject.position, this._bubbleCssObject.scale])
+		this._bubbleCssObject.position.copy(this._bindObject.position)
+		this._bubbleCssObject.scale.set(0, 0, 0)
+		this._bubbleCssObject.visible = false
 	}
 }

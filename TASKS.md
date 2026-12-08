@@ -55,42 +55,42 @@ The owner's answers (2026-12-08). Details in AGENTS.md §1.
 ## P0: Bugs that break the game
 
 ### T-001 · Phone call QTE softlocks: switch prompts to keyboard keys
-Status: ready · Priority: P0 · Role: dev
+Status: done (branch task/T-001-004-p0-bugs) · Priority: P0 · Role: dev
 Files: src/index.html, src/style.css, src/webgl/core/SubtitlesManager.js, src/webgl/utils/keyboardControls.js, src/webgl/scenes/Main/index.js
 Problem: the arcade button images (`public/textures/buttons/{a,x,i,s}.png`) were deleted, but `index.html` still uses them, so they show as broken images. `SubtitlesManager.playQte()` reads `child.dataset.key`, which doesn't exist, so key presses are ignored and `blockSubtitle` stays `true` forever. Confirmed in the browser: a phone call that reaches the QTE never ends.
 Done when:
-- [ ] continue key = **Space** (Enter also accepted), defined only in `keyboardControls.js`
-- [ ] QTE hints are generated from `QTE_KEYS` as **pixel CSS keycaps** (VT323 letter in a box), shuffled each time, each with `data-key`
-- [ ] correct order → `success` branch; wrong key → `error` branch; both end the call and reset the phone
-- [ ] `.key-hint--pressed` style gives visible feedback
-- [ ] every "Pressez [A]" prompt (start menu, `.next` hint, game over) shows the Space keycap, and the text reads "Pressez [ESPACE] …"
-- [ ] no request for `/textures/buttons/*` remains
+- [x] continue key = **Space** (Enter also accepted), defined only in `keyboardControls.js`
+- [x] QTE hints are generated from `QTE_KEYS` as **pixel CSS keycaps** (VT323 letter in a box), shuffled each time, each with `data-key`
+- [x] correct order → `success` branch; wrong key → `error` branch; both end the call and reset the phone (a failed QTE pays `errorScore` = 2 instead of 10)
+- [x] `.key-hint--pressed` style gives visible feedback
+- [x] every "Pressez [A]" prompt (start menu, `.next` hint, game over) shows the Space keycap, and the text reads "Pressez [ESPACE] …"
+- [x] no request for `/textures/buttons/*` remains
 Notes: match with `event.key` (letter), not `event.code`, so it works on AZERTY and QWERTY. Pick QTE letters easy to find on both (e.g. `F`, `J`, `K`), or keep `Z E R` if the team prefers.
 
 ### T-002 · Subtitle `finish` listeners leak and stack
-Status: ready · Priority: P0 · Role: dev
+Status: done (branch task/T-001-004-p0-bugs) · Priority: P0 · Role: dev
 Files: src/webgl/components/Phone.js, src/webgl/components/Head.js, src/webgl/core/SubtitlesManager.js
 Problem: each `playTask()` adds `subtitlesManager.on('finish', …)` and never removes it. On later calls, the old handlers fire too: the phone completes and scores twice, and the colleague finishing his monologue also "completes" the phone.
 Done when:
-- [ ] each task removes its own `finish` handler (named function plus `off`, or add a `once()` to EventEmitter)
-- [ ] answering the phone 3 times adds the phone score exactly 3 times
-- [ ] colleague and phone dialogues never complete each other
+- [x] each task removes its own `finish` handler (named function plus `off`, or add a `once()` to EventEmitter)
+- [x] answering the phone 3 times adds the phone score exactly 3 times
+- [x] colleague and phone dialogues never complete each other
 
 ### T-003 · Tasks have no `reset()`
-Status: ready · Priority: P0 · Role: dev · Depends on: T-104 (or do both together)
+Status: done (branch task/T-001-004-p0-bugs) · Priority: P0 · Role: dev · Depends on: T-104 (or do both together)
 Files: Fan.js, Phone.js, Computer/index.js, Head.js, scenes/Main/index.js
 Problem: `Main._reset()` calls `task.reset()`, but only the `Graph` activity has one, so it would throw. Restart currently uses `window.location.reload()`.
 Done when:
-- [ ] every task implements `reset()`, which restores the idle pose, kills tweens, stops audio and clears flags
-- [ ] game over → restart works without a page reload
+- [x] every task implements `reset()`, which restores the idle pose, kills tweens, stops audio and clears flags
+- [x] game over → restart works without a page reload (debug Events: "Game over", "Reset")
 
 ### T-004 · Start menu is invisible
-Status: ready · Priority: P0 · Role: dev
+Status: done (branch task/T-001-004-p0-bugs) · Priority: P0 · Role: dev
 Files: src/style.css (`.start-menu`), scenes/Main/index.js
 Problem: `.start-menu` has `display: none; visibility: hidden`, so the game boots straight onto the desk.
 Done when:
-- [ ] logo and "Pressez [ESPACE] pour startuper !" show on load; the continue key fades into the JOUR 1 panel
-- [ ] `#debug` skips the menu for dev speed
+- [x] logo and "Pressez [ESPACE] pour startuper !" show on load; the continue key fades into the JOUR 1 panel
+- [x] `#debug` skips the menu for dev speed (menu hidden; Space still starts the spawner, so you can trigger tasks by hand first)
 
 ---
 

@@ -14,6 +14,7 @@ export default class Phone extends Component {
 		this.camera = this.experience.camera.instance
 		this.resources = this.scene.resources
 		this.score = 10
+		this.errorScore = 2 // client wasn't convinced (QTE failed)
 		this.calling = new Audio('/audio/phone/calling.wav')
 		this.calling.loop = true
 		this.talking = new Audio('/audio/phone/talking.mp3')
@@ -87,7 +88,7 @@ export default class Phone extends Component {
 		this.isShowed = true
 		this._shakeAnim.play()
 		this.calling.volume = 0.2
-		this.calling.play()
+		this.calling.play().catch(() => {}) // rejected if reset() pauses it before it starts
 	}
 
 	playTask() {
@@ -96,21 +97,50 @@ export default class Phone extends Component {
 		this.calling.pause()
 		this._answerAnim.play(0)
 		this._bubble.display()
+
+		addEventListener('keydown', this._handleKeyDown)
+		this.experience.subtitlesManager.on('finish', this._handleDialogueFinish)
 		this.experience.subtitlesManager.playSubtitle('client')
-		const handleDown = (event) => {
-			if (isContinueKey(event)) {
-				this.experience.subtitlesManager.next()
-			}
+	}
+
+	_handleKeyDown = (event) => {
+		if (isContinueKey(event)) this.experience.subtitlesManager.next()
+	}
+
+	_handleDialogueFinish = ({ qteFailed } = {}) => {
+		this._stopListening()
+		this._bubble.hide()
+		this._resetAnim.play(0)
+		this.isPlaying = false
+		this.isShowed = false
+		this.trigger('task:complete', [qteFailed ? this.errorScore : this.score])
+	}
+
+	_stopListening() {
+		removeEventListener('keydown', this._handleKeyDown)
+		this.experience.subtitlesManager.off('finish', this._handleDialogueFinish)
+	}
+
+	/** Back to idle immediately: no ringing, handset on its base, no dialogue. */
+	reset() {
+		this._stopListening()
+		if (this.isPlaying) this.experience.subtitlesManager.reset()
+
+		this._shakeAnim.pause()
+		this._answerAnim.pause()
+		this._resetAnim.pause()
+		this._telModel.rotation.copy(this._baseTelValues.rotation)
+		this._telModel.position.copy(this._baseTelValues.position)
+
+		for (const audio of [this.calling, this.talking, this.closeCall]) {
+			audio.pause()
+			audio.currentTime = 0
 		}
-		addEventListener('keydown', handleDown)
-		this.experience.subtitlesManager.on('finish', () => {
-			this._bubble.hide()
-			this._resetAnim.play(0)
-			this.trigger('task:complete', [this.score])
-			removeEventListener('keydown', handleDown)
-			this.isPlaying = false
-			this.isShowed = false
-		})
+
+		this._bubble.reset()
+		this.experience.canvas.style.cursor = ''
+		this.isPlaying = false
+		this.isShowed = false
 	}
 
 	_createAnswerAnim() {
@@ -197,7 +227,7 @@ export default class Phone extends Component {
 					z: this._baseTelValues.position.z,
 					ease: 'steps(10)',
 					onComplete: () => {
-						this.closeCall.play()
+						this.closeCall.play().catch(() => {})
 					},
 				},
 				0
