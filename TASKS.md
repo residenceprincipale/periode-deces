@@ -142,14 +142,15 @@ Done when:
 Notes: spawner now runs on game time (`Main._updateSpawner`) with `scenes/Main/difficulty.js`; `utils/screen.js` has `worldToScreen()` and `floatingText()` for overlays.
 
 ### T-108 · "Satisfaction du N+1" meter (lose condition)
-Status: ready · Priority: P1 · Role: dev · Depends on: T-103
+Status: done · Priority: P1 · Role: dev · Depends on: T-103
 Files: scenes/Main/index.js (or new `GameState.js`), index.html, style.css
 Goal: the game's health bar. Values come from `game-settings.json` → `satisfaction` (start 100; miss −25, fail −10, complete +5, new day +20, capped at 100); 0 → game over.
 Done when:
-- [ ] a horizontal pixel-style bar in a **top corner**, with **the manager's face** at the start of the bar
-- [ ] the face swaps between 5 moods by bar level (80–100 happy, 60–80 neutral, 40–60 annoyed, 20–40 angry, 0–20 furious); until A-006 delivers sprites, use emoji placeholders (😀 🙂 😐 😠 🤬)
-- [ ] on each change the bar animates with `steps()` easing; on a loss the face shakes briefly
-- [ ] hitting 0 triggers T-102
+- [x] a horizontal pixel-style bar in a **top corner**, with **the manager's face** at the start of the bar
+- [x] the face swaps between 5 moods by bar level (80–100 happy, 60–80 neutral, 40–60 annoyed, 20–40 angry, 0–20 furious); until A-006 delivers sprites, use emoji placeholders (😀 🙂 😐 😠 🤬)
+- [x] on each change the bar animates with `steps()` easing; on a loss the face shakes briefly
+- [x] hitting 0 triggers T-102
+Notes: `scenes/Main/Hud.js`. Sprites are picked up automatically from `public/textures/manager/manager-<1..5>.png` as soon as they exist; the emoji shows while they're missing.
 
 ### T-101 · Endless days and difficulty curve
 Status: ready · Priority: P1 · Role: dev · Depends on: T-100, T-104

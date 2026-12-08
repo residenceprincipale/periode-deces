@@ -12,6 +12,7 @@ import gsap from 'gsap'
 import { isContinueKey } from '@/webgl/utils/keyboardControls.js'
 import gameSettings from '@/game-settings.json'
 import TaskTimers from 'components/TaskTimers.js'
+import Hud from './Hud.js'
 import { floatingText } from 'utils/screen.js'
 import * as difficulty from './difficulty.js'
 
@@ -39,8 +40,10 @@ export default class Main {
 		this._dayPanelElement = document.getElementById('day-panel')
 		this._gameOverElement = document.getElementById('gameover')
 
+		this.hud = new Hud()
 		this._createSceneComponents()
 		this._createScore()
+		this._createSatisfaction()
 		this._bindMenuControls()
 
 		// Debug: no start menu in the way (Space still starts the game)
@@ -61,6 +64,32 @@ export default class Main {
 		})
 	}
 
+	/** "Satisfaction du N+1": the health bar. 0 = fired. */
+	_createSatisfaction() {
+		const { miss, fail, complete } = gameSettings.satisfaction
+		const onComplete = (_reward, task) =>
+			this._changeSatisfaction(task.taskId === 'head' ? gameSettings.tasks.head.satisfactionOnComplete : complete)
+
+		this._allTasks.forEach((task) => {
+			task.on('task:miss', () => this._changeSatisfaction(miss))
+			task.on('task:fail', () => this._changeSatisfaction(fail))
+			task.on('task:complete', onComplete)
+		})
+		this._setSatisfaction(gameSettings.satisfaction.start)
+	}
+
+	_setSatisfaction(value) {
+		this._satisfaction = Math.max(0, Math.min(100, value))
+		this.hud.setSatisfaction(this._satisfaction, 0)
+	}
+
+	_changeSatisfaction(amount) {
+		if (!this._isGameStarted || this._isGameOver) return
+		this._satisfaction = Math.max(0, Math.min(100, this._satisfaction + amount))
+		this.hud.setSatisfaction(this._satisfaction, amount)
+		if (this._satisfaction <= 0) this._playGameOverAnimation()
+	}
+
 	_setScore(score) {
 		this._score = score
 		this._scoreElement.textContent = this._score
@@ -74,6 +103,7 @@ export default class Main {
 		this._allTasks.forEach((task) => task.reset())
 		this.experience.subtitlesManager.reset()
 		this._setScore(0)
+		this._setSatisfaction(gameSettings.satisfaction.start)
 
 		this._isGameStarted = false
 		this._isGameOver = false
@@ -195,6 +225,7 @@ export default class Main {
 		const startTimeline = (this._startTimeline = gsap.timeline())
 
 		startTimeline.to(this._startMenuElement, { autoAlpha: 0, duration: 0.5, ease: 'sine.inOut' }, 0)
+		startTimeline.call(() => this.hud.show(), null, 1.5)
 		startTimeline.to(this._dayPanelElement, { autoAlpha: 1, duration: 0.25, ease: 'sine.inOut' }, 0)
 		startTimeline.to(
 			this._dayPanelElement,
@@ -216,6 +247,7 @@ export default class Main {
 		if (this._isGameOver) return
 		this._isGameOver = true
 		this._stopSpawning()
+		this.hud.hide()
 
 		gsap.to(this._gameOverElement, {
 			opacity: 1,
