@@ -188,7 +188,7 @@ Done when:
 - [ ] accuracy vs the target decides the K€ reward (shown on the "completed" screen); very low accuracy = `fail`
 
 ### T-106 · Colleague as a "fake listening" task
-Status: ready · Priority: P1 · Role: dev + content · Depends on: T-002, T-100, T-104
+Status: done · Priority: P1 · Role: dev + content · Depends on: T-002, T-100, T-104
 Files: scenes/Main/index.js (`_randomFocusTasks`), Head.js, core/SubtitlesManager.js, src/subtitles.js
 Problem today: the spawner is commented out. Even enabled, it would fire only once (`handleComplete` is never attached with `on`). It would also crash: it looks up the phone with `task.mesh.name`, but `Phone` and `Fan` store their mesh as `_mesh`. Gameplay-wise, he's just text you skip with A.
 Design (lazy version, reuses the subtitle system):
@@ -198,10 +198,11 @@ Design (lazy version, reuses the subtitle system):
 4. He reaches the end of his story → he leaves happy = **complete** (no K€, maybe a small satisfaction bonus: "bon esprit d'équipe").
 5. The mouse stays free the whole time: you can crank the server fan or click the phone while nodding. The graph needs ↑/↓, which works too. The camera move toward him (`Camera.headAnimation`) stays, because it makes the desk harder to read. Keep it mild.
 Done when:
-- [ ] he appears from his unlock day, never at the same time as a phone call (both use the subtitle channel); other tasks keep spawning and their timers run while he talks
-- [ ] auto-advancing lines, nod prompts, rewind on a miss, leave-vexed after N misses, all timings from `game-settings.json` → `tasks.head`
-- [ ] `subtitles.js` marks question lines with a flag (e.g. `nod: true`); the duplicate line `colleague5`/`colleague6` is fixed
-- [ ] 2–3 different stories (holiday, diet, crypto, his kid's football match…) picked at random, so he doesn't repeat every time (content task, French, same tone)
+- [x] he appears from his unlock day, never at the same time as a phone call (both use the subtitle channel); other tasks keep spawning and their timers run while he talks
+- [x] auto-advancing lines, nod prompts, rewind on a miss, leave-vexed after N misses, all timings from `game-settings.json` → `tasks.head`
+- [x] question lines: every `nodEveryLines`-th line automatically gets a random question tag (`colleagueQuestionTags`); a line can force one with `nod: true`. The old `colleague…colleague21` chain (and its duplicate line) is gone
+- [x] 2–3 different stories (holiday, diet, crypto, his kid's football match…) picked at random, so he doesn't repeat every time (content task, French, same tone)
+Notes (shipped): stories, question tags and reactions are named exports in `src/subtitles.js` (`colleagueStories`, `colleagueQuestionTags`, `colleagueReactions`). He types through `SubtitlesManager.say()`, which keeps the channel busy, so clicking the ringing phone shows "Occupé…". The nod prompt is `.nod-prompt` in index.html. Satisfaction: complete = `tasks.head.satisfactionOnComplete`, vexed = `satisfaction.fail`.
 
 ### T-109 · Server overheating feedback (code side)
 Status: ready · Priority: P1 · Role: dev

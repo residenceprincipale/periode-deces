@@ -549,6 +549,43 @@ body {
 	}
 }
 
+/* ── Colleague nod prompt (Head.js) ── */
+.nod-prompt {
+	position: fixed;
+	bottom: 190px;
+	left: 50%;
+	z-index: 10;
+	display: grid;
+	grid-template-columns: auto auto;
+	align-items: center;
+	gap: 8px 16px;
+	font-family: VT323, monospace;
+	font-size: 36px;
+	color: #f4efe1;
+	text-shadow: 3px 3px 0 #150f00;
+	transform: translateX(-50%);
+	pointer-events: none;
+	visibility: hidden;
+}
+
+.nod-prompt.is-visible {
+	visibility: visible;
+	animation: pulse 0.6s infinite steps(1);
+}
+
+.nod-prompt__bar {
+	grid-column: 1 / -1;
+	height: 12px;
+	border: 3px solid #150f00;
+	background-color: #150f00;
+}
+
+.nod-prompt__fill {
+	height: 100%;
+	background-color: #fcb637;
+	transform-origin: left center;
+}
+
 /* ── Task timer bars & floating texts (TaskTimers.js, utils/screen.js) ── */
 .task-timer {
 	position: fixed;

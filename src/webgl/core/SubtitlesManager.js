@@ -41,11 +41,28 @@ export class SubtitlesManager extends EventEmitter {
 		}
 
 		this._currentSubtitle = subtitle
-		this._textElement = subtitle.where || this._subtitleElement
+		this._typeLine(subtitle.text, subtitle.where || this._subtitleElement, () => this._onLineTyped())
+	}
+
+	/**
+	 * Type a single line driven by the caller (no Space-to-continue, no QTE): used by the colleague.
+	 * Marks the channel busy until reset() is called.
+	 * @param {string} text
+	 * @param {() => void} onTyped called once the whole line is visible
+	 * @param {{ charDelay?: number }} options seconds per character
+	 */
+	say(text, onTyped, { charDelay = 0.05 } = {}) {
+		this._isActive = true
+		this._currentSubtitle = null
+		this._typeLine(text, this._subtitleElement, onTyped, charDelay)
+	}
+
+	_typeLine(text, element, onTyped, charDelay = 0.05) {
+		this._textElement = element
 		this._textElement.innerText = ''
 		this._nextElement.style.opacity = '0'
 
-		const spanElements = subtitle.text.split('').map((char) => {
+		const spanElements = text.split('').map((char) => {
 			const span = document.createElement('span')
 			span.style.visibility = 'hidden'
 			span.innerText = char
@@ -56,13 +73,13 @@ export class SubtitlesManager extends EventEmitter {
 		this.tl?.kill()
 		this.tl = gsap.set(spanElements, {
 			stagger: {
-				each: 0.05,
+				each: charDelay,
 				onComplete: () => {
 					this.typeAudio.play().catch(() => {})
 				},
 			},
 			autoAlpha: 1,
-			onComplete: () => this._onLineTyped(),
+			onComplete: onTyped,
 		})
 	}
 
@@ -75,7 +92,7 @@ export class SubtitlesManager extends EventEmitter {
 	}
 
 	next() {
-		if (!this._isActive || this.blockSubtitle || !this.tl) return
+		if (!this._isActive || this.blockSubtitle || !this.tl || !this._currentSubtitle) return
 
 		// Still typing: show the whole line at once
 		if (this.tl.progress() < 1) {

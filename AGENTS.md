@@ -23,7 +23,7 @@ It's a **short satirical web mini-game**, not a story game. The player is a new 
 - **Server cooling (the hand-crank fan).** The server next to the desk overheats because the cooling system is cheap, so you crank the fan by hand to ventilate it. That's the joke.
 - **Phone.** A client calls; you pitch them through dialogue and a key-sequence QTE.
 - **Computer.** A "KP Invest" trading alert where you pump the stock line. Mail and Zoom are planned.
-- **Colleague.** He pops his head over the cubicle wall and tells an endless, miserable holiday story. It blocks you while other tasks keep piling up.
+- **Colleague.** He pops his head over the cubicle wall and tells an endless, miserable story (holidays, crypto, CrossFit…); you fake-listen by pressing Space when he asks "hein ?". It blocks you while other tasks keep piling up.
 
 Completing tasks earns **K€**. The game runs in **endless days** ("JOUR 1, 2, 3…"). Each day spawns tasks faster, and you get less time to handle each one. Eventually you miss too many and get fired for *"manque d'assertivité"*. Your score is K€ earned and days survived.
 
@@ -60,7 +60,7 @@ The game is a playable **prototype**, not a full game loop yet.
 | Task: **Server fan**, drag the blades 4 turns | ✅ works; the server itself has no heat feedback (flat grey box) |
 | Task: **Graph** (KP Invest trading) | ⚠️ works, scoring is fake |
 | Task: **Phone** client call with QTE | ✅ works (Space to talk, Z/E/R keycaps for the QTE; a failed QTE pays less) |
-| **Colleague** interruption | ⚠️ works alone, but its spawner is commented out |
+| **Colleague** "fake listening" | ✅ from day 3: random story, Space to nod at "hein ?", rewinds on a miss, leaves vexed (fail) after too many |
 | Mail / Zoom computer activities | ❌ empty stubs |
 | Day cycle (clock 09:00 → 18:00 on the monitor, JOUR N panel), difficulty curve, missed tasks, satisfaction bar | ✅ works (tuned in `src/game-settings.json`) |
 | Game over and restart | ✅ satisfaction at 0 → dismissal card with K€, day reached, best score; Space restarts |
@@ -115,7 +115,7 @@ src/
     components/         # one file per desk object; each extends Component
       Background.js, Desk.js (+ post-its/posters, + the server mesh `_NAS`), WallFan.js  # decor
       Fan.js, Phone.js, Computer/index.js (+ activities/Graph.js, Mail.js, Call.js)       # tasks
-      Head.js           # colleague "focus task"
+      Head.js           # colleague "fake listening" focus task (stories in subtitles.js)
       Bubble.js         # CSS3D speech bubble attached to a 3D object
     utils/              # keyboardControls (key constants), addObjectDebug, transformSettings, AudioManager (unused), AnimationController (unused), InputManager (fps debug cam only)
 public/                 # models/*.glb (Draco), textures/, audio/, draco/
@@ -168,6 +168,7 @@ reset() from any state ──▶ idle, silently
 | I want to… | Look at |
 |---|---|
 | add a new desk task | copy `Fan.js` (simplest) or `Phone.js` (dialogue); register in `Main._createSceneComponents()` + `_setDebugEvents()` |
+| add a colleague story | `colleagueStories` in `src/subtitles.js` (array of `{ text, nod? }`) |
 | add dialogue | `src/subtitles.js` (`next` for linear, `success`/`error` + QTE for branching, `where` to render into the bubble instead of subtitles) |
 | add a computer app | `components/Computer/activities/Graph.js` + matching markup in `index.html` `.computer-screen-ui` (native screen size 300×166 px) |
 | change post-processing | `core/Renderer.js` (`_createPipeline`) |

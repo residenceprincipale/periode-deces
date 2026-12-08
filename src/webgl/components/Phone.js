@@ -6,6 +6,7 @@ import Bubble from './Bubble'
 import gameSettings from '@/game-settings.json'
 
 import { isContinueKey } from '@/webgl/utils/keyboardControls.js'
+import { floatingText } from '@/webgl/utils/screen.js'
 
 const SETTINGS = gameSettings.tasks.phone
 
@@ -73,8 +74,10 @@ export default class Phone extends Task {
 	}
 
 	_handleMouseClick = () => {
+		if (!this.isShowed) return
 		// Can't pick up while the colleague is talking to you
-		if (this.isShowed && !this.experience.subtitlesManager.isBusy) this.play()
+		if (this.experience.subtitlesManager.isBusy) floatingText(this.anchor, 'Occupé…', 'info')
+		else this.play()
 	}
 
 	_handleMouseEnter = () => {

@@ -1,89 +1,56 @@
 const bubbleTextElement = document.querySelector('.bubble>p')
 
+/**
+ * Colleague monologues (Head.js). One is picked at random per visit.
+ * Every `tasks.head.nodEveryLines` lines he adds a question tag ("… hein ?") and you must nod (Space).
+ * Add `nod: true` to a line to force a nod on it. Keep lines short: they're typed while you work.
+ */
+export const colleagueStories = [
+	[
+		{ text: 'Eh ben tu sais, cette année, on est partis à la campagne, histoire de changer d’air.' },
+		{ text: 'J’étais pas super motivé, mais c’était la seule option qui rentrait dans le budget.' },
+		{ text: 'On a pris la route un vendredi. Forcément, trois heures de bouchons.' },
+		{ text: 'J’avais choisi un gîte “authentique”… Bah c’était surtout authentiquement sale !' },
+		{ text: 'La literie, laisse tomber. Un lit d’hôpital. Mal au dos direct.' },
+		{ text: 'Il a plu tous les jours. On a regardé une télé cathodique avec trois chaînes.' },
+		{ text: 'Et pas de Wi-Fi ! T’imagines ? Coupés du monde, comme des bêtes.' },
+		{ text: 'J’ai même chopé une indigestion avec un magret de canard suspect.' },
+		{ text: 'On est rentrés deux jours plus tôt… et là, panne de voiture.' },
+		{ text: 'Honnêtement, je me suis jamais autant réjoui de retrouver mon bureau.' },
+	],
+	[
+		{ text: 'Dis, t’as entendu parler du $PIGEON ? C’est une crypto, mais éthique.' },
+		{ text: 'J’ai mis toute la prime de fin d’année dedans. Ma femme est pas au courant.' },
+		{ text: 'Le mec qui l’a lancée, il fait des lives à 4h du mat’ depuis Dubaï. Très inspirant.' },
+		{ text: 'Lundi c’était x12. Mardi c’était −98 %. Mais c’est normal, c’est la volatilité.' },
+		{ text: 'Il faut juste avoir des “mains de diamant”, tu vois le concept ?' },
+		{ text: 'Là je suis à −99,7 %, mais je vends pas. Je vends JAMAIS.' },
+		{ text: 'Si ça remonte, je démissionne. Si ça remonte pas… bah je reste, du coup.' },
+		{ text: 'Bon, tu me prêtes 20 balles pour la cantine ?' },
+	],
+	[
+		{ text: 'Depuis trois semaines je fais du CrossFit à jeun, 5h du mat’.' },
+		{ text: 'Et le soir, jeûne intermittent. Enfin, surtout du jeûne, l’intermittent je l’ai pas compris.' },
+		{ text: 'Mon coach dit que la douleur, c’est juste la faiblesse qui quitte le corps.' },
+		{ text: 'Là, la faiblesse elle quitte surtout mon genou gauche.' },
+		{ text: 'J’ai acheté une montre qui compte mes pas, mon sommeil et mon stress.' },
+		{ text: 'Elle dit que je suis en burn-out depuis mardi. Je l’ai mise en mode avion.' },
+		{ text: 'Le pire, c’est que j’ai pris deux kilos. Du muscle, sûrement.' },
+		{ text: 'Bref. Tu veux un shaker protéiné ? Goût brownie. Il est un peu tourné.' },
+	],
+]
+
+/** Question tags he adds to a line when he wants you to nod */
+export const colleagueQuestionTags = ['… hein ?', '… tu vois ?', '… t’aurais fait quoi, toi ?', '… c’est fou, non ?', '… tu suis ?']
+
+/** What he says when you miss a nod / leave vexed, and your nod reply */
+export const colleagueReactions = {
+	nod: ['Ah ouais… grave.', 'Mmh mmh.', 'Carrément.', 'Non, sérieux ?', 'Ah ouais, la loose.'],
+	missed: ['Tu m’écoutes pas, là ?!', 'Allô ? Je te parle !', 'Je reprends, hein…'],
+	vexed: 'Bon. Je vais en parler au N+1.',
+}
+
 export default {
-	colleague: {
-		text: 'Eh ben tu sais, cette année, on est partis à la campagne, histoire de changer d’air.',
-		next: 'colleague2',
-	},
-	colleague2: {
-		text: 'Franchement, j’étais pas super motivé mais bon, c’était la seule option qui rentrait dans le budget.',
-		next: 'colleague3',
-	},
-	colleague3: {
-		text: 'On a pris la route un vendredi, forcément y avait des bouchons... trois heures de plus que prévu.',
-		next: 'colleague4',
-	},
-	colleague4: {
-		text: 'Quand on est arrivés, la location ressemblait pas du tout aux photos, tu vois, un vieux truc délabré.',
-		next: 'colleague5',
-	},
-	colleague5: {
-		text: 'J’avais choisi un gîte “authentique”... Bah c’était surtout authentiquement sale !',
-		next: 'colleague6',
-	},
-	colleague6: {
-		text: 'J’avais choisi un gîte “authentique”... Bah c’était surtout authentiquement sale !',
-		next: 'colleague7',
-	},
-	colleague7: {
-		text: 'La literie, laisse tomber, on aurait dit un lit d’hôpital, mal au dos direct.',
-		next: 'colleague8',
-	},
-	colleague8: {
-		text: 'Et puis les voisins... ah, les voisins, des parisiens bruyants qui faisaient la fête tous les soirs.',
-		next: 'colleague9',
-	},
-	colleague9: {
-		text: 'On avait prévu de faire plein de randos, mais il a plu presque tous les jours, super.',
-		next: 'colleague10',
-	},
-	colleague10: {
-		text: 'Du coup, on est restés enfermés à regarder la télé... une vieille télé cathodique avec trois chaînes qui marchaient mal.',
-		next: 'colleague11',
-	},
-	colleague11: {
-		text: 'Oh et puis, y avait pas de réseau ! T’imagines, pas de Wi-Fi, rien ! On était coupés du monde !',
-		next: 'colleague12',
-	},
-	colleague12: {
-		text: 'Une fois, on a tenté d’aller se baigner à la rivière... elle était glacée et pleine de moustiques.',
-		next: 'colleague13',
-	},
-	colleague13: {
-		text: 'Ah et t’aurais vu les restos du coin ! Des pièges à touristes hors de prix pour des plats surgelés, ça m’a coûté un bras.',
-		next: 'colleague14',
-	},
-	colleague14: {
-		text: 'J’ai même chopé une indigestion après un magret de canard suspect... j’ai passé une nuit blanche à vomir.',
-		next: 'colleague15',
-	},
-	colleague15: {
-		text: 'Et le marché local, soi-disant "typique", c\'était juste des bibelots moches et des saucisses sèches à 10 euros pièce.',
-		next: 'colleague16',
-	},
-	colleague16: {
-		text: "J'avais aussi réservé une activité de canoë, mais à cause des pluies, la rivière était impraticable.",
-		next: 'colleague17',
-	},
-	colleague17: {
-		text: 'Bref, on a fini par faire le tour de toutes les églises du village, parce que c’était la seule chose à faire.',
-		next: 'colleague18',
-	},
-	colleague18: {
-		text: 'Ma femme était à deux doigts de péter un câble, les enfants s’ennuyaient à mourir.',
-		next: 'colleague19',
-	},
-	colleague19: {
-		text: 'Au final, on a écourté les vacances, on est rentrés deux jours plus tôt, et là… panne de voiture !',
-		next: 'colleague20',
-	},
-	colleague20: {
-		text: 'Trois heures d’attente pour la dépanneuse sous un soleil de plomb, je te raconte pas l’ambiance.',
-		next: 'colleague21',
-	},
-	colleague21: {
-		text: 'Honnêtement, je me suis jamais autant réjoui de retrouver mon bureau...',
-	},
 	client: {
 		where: bubbleTextElement,
 		text: 'Bonjour, je veux faire fructifier mon argent, même si je suis bien conscient des dangers potentiels.',
