@@ -513,6 +513,11 @@ body {
 		line-height: 0.9;
 	}
 
+	.ke-title__label {
+		font-size: 0.35em;
+		text-transform: uppercase;
+	}
+
 	.ke-title {
 		white-space: nowrap;
 		display: flex;
@@ -880,7 +885,7 @@ body {
 	opacity: 1;
 }
 
-.hud-satisfaction {
+.hud-goal {
 	zoom: var(--ui-scale);
 	position: absolute;
 	top: 20px;
@@ -888,33 +893,22 @@ body {
 	display: flex;
 	align-items: center;
 	gap: 12px;
+	transform-origin: left top;
 }
 
-.hud-manager {
-	position: relative;
+.hud-goal__icon {
 	display: grid;
 	place-items: center;
 	width: 72px;
 	height: 72px;
+	font-size: 44px;
+	line-height: 1;
 	background-color: #fcb637;
 	border: 4px solid #150f00;
 	box-shadow: 4px 4px 0 #150f00;
 }
 
-.hud-manager__emoji {
-	font-size: 44px;
-	line-height: 1;
-}
-
-.hud-manager__sprite {
-	position: absolute;
-	inset: 0;
-	width: 100%;
-	height: 100%;
-	object-fit: contain;
-}
-
-.hud-satisfaction__body {
+.hud-goal__body {
 	display: flex;
 	flex-direction: column;
 	gap: 4px;
@@ -928,8 +922,9 @@ body {
 }
 
 .hud-bar {
-	width: 260px;
-	height: 24px;
+	position: relative;
+	width: 300px;
+	height: 28px;
 	background-color: #150f00;
 	border: 4px solid #150f00;
 	box-shadow: 4px 4px 0 #150f00;
@@ -937,22 +932,49 @@ body {
 
 .hud-bar__fill {
 	height: 100%;
-	width: 100%;
+	width: 0;
 	background-color: #3cb043;
 }
 
-.hud[data-mood='3'] .hud-bar__fill {
+/* Where you should be by now */
+.hud-bar__pace {
+	position: absolute;
+	top: -6px;
+	bottom: -6px;
+	width: 3px;
+	margin-left: -1px;
+	background-color: #f4efe1;
+}
+
+.hud-bar__text {
+	position: absolute;
+	inset: 0;
+	display: grid;
+	place-items: center;
+	font-size: 22px;
+	color: white;
+	text-shadow: 2px 2px 0 #150f00;
+}
+
+.hud-goal[data-status='behind'] .hud-bar__fill {
 	background-color: #fcb637;
 }
 
-.hud[data-mood='4'] .hud-bar__fill,
-.hud[data-mood='5'] .hud-bar__fill {
+.hud-goal[data-status='late'] .hud-bar__fill {
 	background-color: #fe0d0d;
 }
 
-.hud[data-mood='5'] .hud-manager {
+.hud-goal[data-status='late'] .hud-goal__icon {
 	background-color: #fe0d0d;
 	animation: shake 0.3s infinite steps(2);
+}
+
+.hud-goal.is-reached .hud-bar__fill {
+	background-color: #ffd23f;
+}
+
+.hud-goal.is-reached .hud-label {
+	color: #ffd23f;
 }
 
 .hud-stats {

@@ -10,6 +10,7 @@ import Desk from 'components/Desk.js'
 import Head from 'components/Head.js'
 import Server from 'components/Server.js'
 import OfficeGrid from 'components/OfficeGrid.js'
+import Boss from 'components/Boss.js'
 import { Fog } from 'three/webgpu'
 import gsap from 'gsap'
 import { isContinueKey, matchesKey, MUTE_KEY } from '@/webgl/utils/keyboardControls.js'
@@ -18,7 +19,8 @@ import TaskTimers from 'components/TaskTimers.js'
 import Hud from './Hud.js'
 import { floatingText } from 'utils/screen.js'
 import { coin, fanfare, thud, registerSounds, toggleMute, isMuted } from 'utils/sound.js'
-import { dayReviewLines } from '@/subtitles.js'
+import { dayReviewLines, bossLines } from '@/subtitles.js'
+import { fillTemplate, pick } from 'utils/text.js'
 import * as difficulty from './difficulty.js'
 
 // Game-over zoom-out (T-204)
@@ -29,7 +31,8 @@ const OFFICE_FOG_COLOR = 0x211d20
  * The game. Flow (this._phase):
  *   menu ──Space──▶ intro (JOUR N panel) ──▶ work (clock runs, tasks spawn) ──18:00──▶ closing
  *   closing (no new tasks, in-progress ones may finish) ──▶ intro of day N+1 …
- *   satisfaction hits 0 in any phase ──▶ gameover ──Space──▶ intro of day 1
+ *   end of closing: daily K€ goal reached ──▶ next day, otherwise ──▶ gameover (the boss fires you)
+ *   gameover ──Space──▶ intro of day 1
  */
 export default class Main {
 	constructor() {
@@ -58,6 +61,8 @@ export default class Main {
 		this._gameOverKeElement = document.getElementById('gameover-ke')
 		this._gameOverDayElement = document.getElementById('gameover-day')
 		this._gameOverBestElement = document.getElementById('gameover-best')
+		this._gameOverGoalElement = document.getElementById('gameover-goal')
+		this._gameOverEarnedElement = document.getElementById('gameover-earned')
 		this._gameOverRecordElement = document.querySelector('.gameover-record')
 		this._clockElement = document.querySelector('.screen-clock')
 
@@ -69,7 +74,7 @@ export default class Main {
 		})
 		this._createSceneComponents()
 		this._createScore()
-		this._createSatisfaction()
+		this._createGoal()
 		this._createJuice()
 		this._bindMenuControls()
 		this._updateClock(0)
@@ -98,6 +103,9 @@ export default class Main {
 		this.server = new Server({ desk: this.desk, fan: this.fan })
 		this.scene.add(this.server)
 		this.fan.on('task:miss', () => this.server.crash())
+
+		this.boss = new Boss()
+		this.scene.add(this.boss)
 
 		this.wallFan = new WallFan()
 		this.scene.add(this.wallFan)
@@ -140,7 +148,7 @@ export default class Main {
 		])
 	}
 
-	// ─── Score & satisfaction ─────────────────────────────────────────────────
+	// ─── Score & daily goal ─────────────────────────────────────────────────────
 
 	_createScore() {
 		this._setScore(0)
@@ -150,6 +158,7 @@ export default class Main {
 			this._dayEarned += reward
 			this._setScore(this._score + reward, reward)
 			floatingText(task.anchor, `+${reward} K€`, 'gain')
+			this._updateGoal()
 		}
 
 		this._allTasks.forEach((task) => {
@@ -203,38 +212,35 @@ export default class Main {
 		this.hud.setScore(score, gained)
 	}
 
-	/** "Satisfaction du N+1": the health bar. 0 = fired. */
-	_createSatisfaction() {
-		const { miss, fail, complete } = gameSettings.satisfaction
-		const onComplete = (_reward, task) =>
-			this._changeSatisfaction(task.taskId === 'head' ? gameSettings.tasks.head.satisfactionOnComplete : complete)
-
-		this._allTasks.forEach((task) => {
-			task.on('task:miss', () => this._changeSatisfaction(miss))
-			task.on('task:fail', () => this._changeSatisfaction(fail))
-			task.on('task:complete', onComplete)
+	/**
+	 * Daily K€ goal (replaces the old satisfaction bar): miss it at 18:00 and the boss fires you.
+	 * Missed tasks cost nothing but the money you didn't make. The colleague leaving vexed raises today's goal.
+	 */
+	_createGoal() {
+		this.head.on('task:fail', () => {
+			if (this._phase !== 'work' && this._phase !== 'closing') return
+			const penalty = gameSettings.tasks.head.goalPenaltyOnVexed
+			this._dayGoal += penalty
+			floatingText(this.head.anchor, `Objectif +${penalty} K€`, 'loss')
+			this._updateGoal()
 		})
-		this._setSatisfaction(gameSettings.satisfaction.start)
 	}
 
-	_setSatisfaction(value) {
-		this._satisfaction = Math.max(0, Math.min(100, value))
-		this.hud.setSatisfaction(this._satisfaction, 0)
-		this._degradeScreen()
+	_updateGoal() {
+		if (this.hud.setGoal(this._dayEarned, this._dayGoal)) {
+			fanfare()
+			floatingText(this.computer.anchor, 'Objectif atteint !', 'gain')
+		}
 	}
 
-	/** Below `satisfaction.degradeBelow` the picture gets worse (bigger pixels, fewer colors, vignette) */
-	_degradeScreen() {
-		const threshold = gameSettings.satisfaction.degradeBelow
-		this.experience.renderer.setDegradation((threshold - this._satisfaction) / threshold)
-	}
+	/** Pace marker on the goal bar + the picture degrades when you fall behind (T-206) */
+	_updatePace() {
+		const progress = Math.min(1, this._dayTime / gameSettings.day.duration)
+		const deficit = progress - this._dayEarned / this._dayGoal
+		this.hud.setPace(progress, deficit)
 
-	_changeSatisfaction(amount) {
-		if (this._phase === 'menu' || this._phase === 'gameover') return
-		this._satisfaction = Math.max(0, Math.min(100, this._satisfaction + amount))
-		this.hud.setSatisfaction(this._satisfaction, amount)
-		this._degradeScreen()
-		if (this._satisfaction <= 0) this._gameOver()
+		const { degradeFromDeficit, degradeFullDeficit } = gameSettings.goal
+		this.experience.renderer.setDegradation((deficit - degradeFromDeficit) / (degradeFullDeficit - degradeFromDeficit))
 	}
 
 	// ─── Run & days ───────────────────────────────────────────────────────────
@@ -255,7 +261,7 @@ export default class Main {
 		this._resetFiredCinematic()
 		this._clearDesk()
 		this._setScore(0)
-		this._setSatisfaction(gameSettings.satisfaction.start)
+		this.experience.renderer.setDegradation(0)
 		this._startDay(1)
 	}
 
@@ -281,10 +287,13 @@ export default class Main {
 		this._updateClock(0)
 		this.hud.setDay(day)
 		this.computer.mailUnlocked = difficulty.isUnlocked('mail', day)
-		if (day > 1) this._changeSatisfaction(gameSettings.satisfaction.newDay)
+		this._dayGoal = difficulty.dailyGoal(day)
+		this.hud.setGoal(0, this._dayGoal)
+		this.hud.setPace(0, 0)
+		this.experience.renderer.setDegradation(0)
 
 		this._dayCounterElement.textContent = day
-		this._dayKeElement.textContent = this._score.toLocaleString('fr-FR')
+		this._dayKeElement.textContent = this._dayGoal.toLocaleString('fr-FR')
 
 		this._dayTimeline = gsap
 			.timeline()
@@ -316,8 +325,12 @@ export default class Main {
 		const busy = this._allTasks.some((task) => !task.isIdle)
 		if (busy && this._closingTime < gameSettings.day.endGrace) return
 
-		this._clearDesk()
-		this._startDay(this._day + 1)
+		if (this._dayEarned >= this._dayGoal) {
+			this._clearDesk()
+			this._startDay(this._day + 1)
+		} else {
+			this._gameOver()
+		}
 	}
 
 	_updateClock(dayTime) {
@@ -376,6 +389,8 @@ export default class Main {
 		const isRecord = this._saveBestScore()
 		this._gameOverKeElement.textContent = this._score.toLocaleString('fr-FR')
 		this._gameOverDayElement.textContent = this._day
+		this._gameOverGoalElement.textContent = this._dayGoal.toLocaleString('fr-FR')
+		this._gameOverEarnedElement.textContent = this._dayEarned.toLocaleString('fr-FR')
 		this._gameOverBestElement.textContent = this._bestScore.toLocaleString('fr-FR')
 		this._gameOverRecordElement.classList.toggle('is-visible', isRecord)
 
@@ -399,10 +414,13 @@ export default class Main {
 		this._officeGrid ??= this._createOfficeGrid()
 		this._officeGrid.show()
 		this.scene.fog = new Fog(OFFICE_FOG_COLOR, 25, 110)
-		// Satisfaction is 0, so the picture is fully degraded: clean it up a bit so the reveal reads
+		// You were far behind the goal, so the picture is degraded: clean it up a bit so the reveal reads
 		this.experience.renderer.setDegradation(0.35)
 
+		const line = fillTemplate(pick(bossLines), { earned: this._dayEarned, goal: this._dayGoal, day: this._day })
+
 		const timeline = gsap.timeline()
+		timeline.add(this.boss.announce(line))
 		timeline.add(
 			camera.zoomOut({
 				onUpdate: (height) => {
@@ -440,6 +458,7 @@ export default class Main {
 	_resetFiredCinematic() {
 		this._gameOverTimeline?.kill()
 		this._officeGrid?.hide()
+		this.boss.reset()
 		this.scene.fog = null
 		this.background.visible = true
 		this.wallFan.visible = true
@@ -476,6 +495,7 @@ export default class Main {
 			this._updateClock(this._dayTime)
 			this._updateSpawner(delta)
 			this._updateColleague(delta)
+			this._updatePace()
 			if (this._dayTime >= gameSettings.day.duration) this._endDay()
 		} else if (this._phase === 'closing') {
 			this._updateClosing(delta)

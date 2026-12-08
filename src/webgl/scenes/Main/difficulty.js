@@ -32,3 +32,9 @@ export function colleagueInterval(day) {
 	const { everySecondsStart, everySecondsFactorPerDay, everySecondsMin } = settings.tasks.head
 	return curve(everySecondsStart, everySecondsFactorPerDay, everySecondsMin, day)
 }
+
+/** K€ to earn today, or the boss fires you at 18:00 */
+export function dailyGoal(day) {
+	const { start, factorPerDay } = settings.goal
+	return Math.round(start * Math.pow(factorPerDay, day - 1))
+}

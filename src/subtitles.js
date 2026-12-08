@@ -51,6 +51,18 @@ export const colleagueReactions = {
 }
 
 /**
+ * What the N+1 says when he fires you (daily K€ goal missed). One is picked at random.
+ * Placeholders: {earned} = K€ earned today, {goal} = today's goal, {day} = day number.
+ */
+export const bossLines = [
+	'{earned} K€ ?! L’objectif c’était {goal}. Tu manques cruellement d’assertivité.',
+	'On avait dit {goal} K€. Toi, tu ramènes {earned}. Passe aux RH, ils t’attendent.',
+	'Jour {day}, et seulement {earned} K€ ? Ton badge. Maintenant.',
+	'{earned} K€ ? Chez KP Investment, on ne fait pas de bénévolat. Dehors.',
+	'Tu sais combien coûte ton siège ? Plus que {earned} K€. Prends tes affaires.',
+]
+
+/**
  * End-of-day "évaluation de performance" on the JOUR N panel (Main._startDay). Two are picked at random.
  * `s` = yesterday's stats: { complete, fail, miss, earned, phone, fan, computer, head } (counts of completed tasks per type).
  */

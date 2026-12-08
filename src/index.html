@@ -19,14 +19,15 @@
 
 		<!-- In-game HUD (Hud.js) -->
 		<div class="hud pixelated">
-			<div class="hud-satisfaction">
-				<div class="hud-manager">
-					<span class="hud-manager__emoji">😀</span>
-					<img class="hud-manager__sprite" alt="" />
-				</div>
-				<div class="hud-satisfaction__body">
-					<span class="hud-label">Satisfaction du N+1</span>
-					<div class="hud-bar"><div class="hud-bar__fill"></div></div>
+			<div class="hud-goal" data-status="ok">
+				<div class="hud-goal__icon">🎯</div>
+				<div class="hud-goal__body">
+					<span class="hud-label">Objectif du jour</span>
+					<div class="hud-bar">
+						<div class="hud-bar__fill"></div>
+						<div class="hud-bar__pace"></div>
+						<span class="hud-bar__text">0 / 25 K€</span>
+					</div>
 				</div>
 			</div>
 			<div class="hud-stats">
@@ -137,8 +138,9 @@
 					<span id="day-counter">1</span>
 				</h1>
 				<h2 class="ke-title">
+					<span class="ke-title__label">Objectif</span>
 					<span id="ke-counter">0</span>
-					<span>K€ 🚀</span>
+					<span>K€ 🎯</span>
 				</h2>
 			</div>
 			<!-- Yesterday's absurd KPIs (dayReviewLines in subtitles.js), empty on day 1 -->
@@ -161,6 +163,7 @@
 				<span>K€</span>
 			</h2>
 			<p class="gameover-stats">
+				Objectif <span id="gameover-goal">0</span> K€, réalisé <span id="gameover-earned">0</span> K€<br />
 				Viré le <strong>JOUR <span id="gameover-day">1</span></strong> · Record :
 				<span id="gameover-best">0</span> K€
 			</p>

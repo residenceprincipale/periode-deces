@@ -43,14 +43,14 @@ Completing tasks earns **K€**. The game runs in **endless days** ("JOUR 1, 2, 
 | Fan task | It cools the server. The server needs much better "it's overheating" feedback (model and code). |
 | Art | 3D models and bakes are made by designers in Blender. Agents do everything that can be done in code. |
 | Approach | **Laziest solution that still feels convincing.** The goal is to finish a polished-feeling mini-game. Reuse existing pieces (subtitles, GSAP, CSS overlays) before building systems. |
-| Health bar | **"Satisfaction du N+1"**: a bar in a top corner with the manager's face, which gets angrier as it drops. At 0 you're fired. |
-| Tuning | Every gameplay number (day length, spawn rate, patience, rewards, satisfaction) lives in one JSON file, `src/game-settings.json`. |
+| Lose condition (2026-12-08, round 2) | **Daily K€ goal** in the top-left bar, rising each day. Miss it at 18:00 → the boss (N+1) pops over the cubicle wall from the left, fires you with an angry line, then the zoom-out. A missed task costs only the money you didn't make. Replaces the old "Satisfaction du N+1" bar. |
+| Tuning | Every gameplay number (day length, spawn rate, patience, rewards, daily goal) lives in one JSON file, `src/game-settings.json`. |
 | Colleague | An obstacle task: he talks on his own and you must "fake listen" by pressing Space when he asks "hein ?". Miss it and he rewinds; miss too often and he complains to the manager. |
 | Game over | Camera zooms out over endless identical cubicles. Last-minute polish, low priority. |
 
 ## 2. Current state (2026-12-08, after the P0–P3 code tasks)
 
-The full game loop is playable: endless days, five desk tasks, satisfaction bar, game over with the zoom-out. What's left is mostly art (A-* tasks in TASKS.md), owner decisions (proposed tasks, lockfile), feedback tuning in `game-settings.json`, and the mobile teaser (L-001).
+The full game loop is playable: endless days, five desk tasks, a daily K€ goal, the boss firing you, then the zoom-out. What's left is mostly art (A-* tasks in TASKS.md), owner decisions (proposed tasks, lockfile), feedback tuning in `game-settings.json`, and the mobile teaser (L-001).
 
 | Area | State |
 |---|---|
@@ -62,8 +62,8 @@ The full game loop is playable: endless days, five desk tasks, satisfaction bar,
 | Task: **Phone** client call with QTE | ✅ works (Space to talk, Z/E/R keycaps for the QTE; a failed QTE pays less) |
 | **Colleague** "fake listening" | ✅ from day 3: random story, Space to nod at "hein ?", rewinds on a miss, leaves vexed (fail) after too many |
 | Mail computer activity | ✅ from day 4, the computer shows the graph or a mail (pick the aligned reply). Zoom is still a stub (T-202, proposed) |
-| Day cycle (clock 09:00 → 18:00 on the monitor, JOUR N panel), difficulty curve, missed tasks, satisfaction bar | ✅ works (tuned in `src/game-settings.json`) |
-| Game over and restart | ✅ satisfaction at 0 → dismissal card with K€, day reached, best score; Space restarts + zoom-out over hundreds of identical cubicles (Space skips) |
+| Day cycle (clock 09:00 → 18:00 on the monitor, JOUR N panel), difficulty curve, missed tasks, daily K€ goal bar with pace marker | ✅ works (tuned in `src/game-settings.json`) |
+| Game over and restart | ✅ goal missed at 18:00 → boss rises from the left and fires you (`Boss.js`, lines in `bossLines`) → zoom-out over hundreds of identical cubicles (Space skips) → card with K€, goal vs earned, day, best score; Space restarts |
 | Sound | ✅ one system (`utils/sound.js`): phone ring/hang-up, typewriter blip, synthesized alarm/crash/ka-ching/fanfare; M mutes (saved). No music yet |
 
 ## 3. Running it
@@ -113,12 +113,13 @@ src/
       Main/sources.json # assets to load
     components/         # one file per desk object; each extends Component
       Background.js, Desk.js (+ post-its/posters), WallFan.js  # decor
+      Boss.js           # the N+1: recolored colleague head, rises from the left at game over
       OfficeGrid.js     # game-over reveal: instanced copies of the desk props on a grid (Main._playFiredCinematic)
       Server.js         # takes `_NAS` out of the desk model: heat feedback driven by the fan task, crash on miss
       Fan.js, Phone.js, Computer/index.js (+ activities/Graph.js, Mail.js)       # tasks
       Head.js           # colleague "fake listening" focus task (stories in subtitles.js)
       Bubble.js         # CSS3D speech bubble attached to a 3D object
-    utils/              # keyboardControls (key constants), screen (worldToScreen, floatingText), sound (THE audio system: file sounds via `play()`, synth beeps, master volume, mute), addObjectDebug, transformSettings, InputManager (fps debug cam only)
+    utils/              # keyboardControls (key constants), screen (worldToScreen, floatingText), text (pick, fillTemplate for `{placeholders}`), sound (THE audio system: file sounds via `play()`, synth beeps, master volume, mute), addObjectDebug, transformSettings, InputManager (fps debug cam only)
 public/                 # models/*.glb (Draco), textures/, audio/, draco/
 docs/ART_PIPELINE.md    # how models/bakes are made and what names the code expects
 ```
@@ -147,10 +148,10 @@ reset() from any state ──▶ idle, silently
 - Sounds: never `new Audio()`. Add a `type: "audio"` entry to `sources.json` and call `play(name)` from `utils/sound.js` (or a synthesized `beep()`), so mute and volume apply.
 - Assets: add an entry to `scenes/Main/sources.json`, then read `this.scene.resources.items.<name>`. Desk props share one baked atlas, `bakeTexture`, on **UV channel 1**, with unlit `MeshBasicMaterial`. Details in docs/ART_PIPELINE.md.
 - Tweakable transforms and params go in a sibling `settings.js` (`export default {...}` with a `file` path). Register it with `debug.registerFile()` so the debug Save button persists it. See `Background.js` and `WallFan.js`.
-- Visual style: pixelated (`PIXEL_SIZE`, `POSTERIZE_LEVELS` in `Renderer.js`; uniforms, degraded by `Renderer.setDegradation()` as satisfaction drops). HTML overlays use the `.pixelated` class and `steps()` easing. Keep new UI consistent with this. Size overlays in px for a 1440×900 window and add `zoom: var(--ui-scale)` (or `scale:` if JS sets its left/top) so they follow the window size (`utils/uiScale.js`).
+- Visual style: pixelated (`PIXEL_SIZE`, `POSTERIZE_LEVELS` in `Renderer.js`; uniforms, degraded by `Renderer.setDegradation()` when you fall behind the daily goal's pace). HTML overlays use the `.pixelated` class and `steps()` easing. Keep new UI consistent with this. Size overlays in px for a 1440×900 window and add `zoom: var(--ui-scale)` (or `scale:` if JS sets its left/top) so they follow the window size (`utils/uiScale.js`).
 - Player-facing text is French. Keys live in `utils/keyboardControls.js`. Never hardcode keys elsewhere. Match keys with `event.key` (the letter) so they work on both AZERTY and QWERTY.
 - Arrow keys: `UP_KEY` / `DOWN_KEY` in `utils/keyboardControls.js` (graph, mail).
-- **Gameplay numbers (timings, rewards, difficulty, satisfaction) live only in `src/game-settings.json`** (created by T-100). Never hardcode them in a component, so the team can tweak and replay fast. Document new keys in the Tuning section (§8).
+- **Gameplay numbers (timings, rewards, difficulty, daily goal) live only in `src/game-settings.json`** (created by T-100). Never hardcode them in a component, so the team can tweak and replay fast. Document new keys in the Tuning section (§8).
 - Commit style: gitmoji + short description (`✨ : add score`, `🐛 : …`, `♻️ : …`).
 
 ## 6. Known pitfalls
@@ -194,10 +195,8 @@ Per-day values follow `start × factor^(day − 1)`, clamped to the `min`.
 | `spawn.maxActiveStart` / `maxActiveEveryDays` / `maxActiveCap` | how many tasks may wait for you at once: starts at `maxActiveStart`, +1 every `maxActiveEveryDays` days, never above `maxActiveCap` |
 | `patience.start` / `factorPerDay` / `min` | seconds a task waits for you before it's **missed**, shrinking each day |
 | `unlocks.<task>` | first day the task can appear (`phone`, `fan`, `computer`, `head` = colleague, `mail`) |
-| `satisfaction.start` | manager satisfaction at the start of a run (0–100; 0 = fired) |
-| `satisfaction.miss` / `fail` / `complete` | change when a task is missed (timer ran out), failed (done badly) or completed |
-| `satisfaction.degradeBelow` | under this satisfaction the picture degrades (pixel size 2 → 4, posterize 17 → 6 colors, dark vignette), fully at 0 |
-| `satisfaction.newDay` | bonus at the start of each new day |
+| `goal.start` / `factorPerDay` | K€ to earn on day 1, multiplied each day (rounded). Miss it at 18:00 = fired |
+| `goal.degradeFromDeficit` / `degradeFullDeficit` | how far behind the pace (share of the goal, vs share of the day gone) before the picture starts degrading / is fully degraded |
 | `tasks.<task>.reward` | K€ earned when completed |
 | `tasks.<task>.patienceMultiplier` | multiplies `patience` for that task (more than 1 = more forgiving) |
 | `tasks.fan.turns` | full crank turns needed to cool the server |
@@ -213,4 +212,4 @@ Per-day values follow `start × factor^(day − 1)`, clamped to the `min`.
 | `tasks.head.nodWindow` | seconds to press Space to nod |
 | `tasks.head.rewindLines` | lines he repeats when you miss a nod |
 | `tasks.head.maxMissedNods` | missed nods before he leaves vexed (counts as a fail) |
-| `tasks.head.satisfactionOnComplete` | satisfaction bonus when you sat through his whole story |
+| `tasks.head.goalPenaltyOnVexed` | K€ added to today's goal when he leaves vexed (he went to complain to the N+1) |

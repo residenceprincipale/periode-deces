@@ -1,36 +1,23 @@
 import { gsap } from 'gsap'
 
-// Manager moods, happiest first. Sprites from A-006: public/textures/manager/manager-<n>.png
-// Until they exist, the emoji placeholder is shown.
-const MOODS = [
-	{ min: 80, emoji: '😀' },
-	{ min: 60, emoji: '🙂' },
-	{ min: 40, emoji: '😐' },
-	{ min: 20, emoji: '😠' },
-	{ min: -Infinity, emoji: '🤬' },
-]
-
-/** DOM heads-up display: satisfaction bar with the manager's face (top-left), K€ and day (top-right). */
+/**
+ * DOM heads-up display.
+ * Top-left: today's K€ goal bar ("Objectif du jour"), with a pace marker showing where you should be by now.
+ * Top-right: total K€, day, mute icon.
+ */
 export default class Hud {
 	constructor() {
 		this._element = document.querySelector('.hud')
-		this._manager = this._element.querySelector('.hud-manager')
-		this._emoji = this._element.querySelector('.hud-manager__emoji')
-		this._sprite = this._element.querySelector('.hud-manager__sprite')
+		this._goal = this._element.querySelector('.hud-goal')
+		this._goalIcon = this._element.querySelector('.hud-goal__icon')
+		this._goalLabel = this._element.querySelector('.hud-label')
 		this._barFill = this._element.querySelector('.hud-bar__fill')
+		this._barText = this._element.querySelector('.hud-bar__text')
+		this._pace = this._element.querySelector('.hud-bar__pace')
 		this._score = this._element.querySelector('.hud-score')
 		this._scoreValue = this._element.querySelector('.hud-score__value')
 		this._dayValue = this._element.querySelector('.hud-day__value')
-
-		this._spritesAvailable = true
-		this._sprite.addEventListener('error', () => {
-			this._spritesAvailable = false
-			this._sprite.hidden = true
-		})
-		this._sprite.addEventListener('load', () => (this._emoji.hidden = true))
-
-		this._mood = -1
-		this.setSatisfaction(100, 0)
+		this._reached = false
 	}
 
 	show() {
@@ -56,23 +43,32 @@ export default class Hud {
 	}
 
 	/**
-	 * @param {number} value 0–100
-	 * @param {number} change what just happened (negative = loss), for feedback
+	 * @param {number} earned K€ earned today
+	 * @param {number} goal K€ to reach today
+	 * @returns {boolean} true the moment the goal gets reached (for a one-off celebration)
 	 */
-	setSatisfaction(value, change = 0) {
-		const clamped = Math.max(0, Math.min(100, value))
-		gsap.to(this._barFill, { width: `${Math.ceil(clamped / 5) * 5}%`, duration: 0.4, ease: 'steps(6)' })
+	setGoal(earned, goal) {
+		const ratio = Math.min(1, earned / goal)
+		gsap.to(this._barFill, { width: `${Math.floor(ratio * 20) * 5}%`, duration: 0.4, ease: 'steps(6)' })
+		this._barText.textContent = `${earned.toLocaleString('fr-FR')} / ${goal.toLocaleString('fr-FR')} K€`
 
-		const mood = MOODS.findIndex(({ min }) => clamped >= min)
-		if (mood !== this._mood) {
-			this._mood = mood
-			this._element.dataset.mood = String(mood + 1)
-			this._emoji.textContent = MOODS[mood].emoji
-			if (this._spritesAvailable) this._sprite.src = `/textures/manager/manager-${mood + 1}.png`
-		}
+		const reached = earned >= goal
+		const justReached = reached && !this._reached
+		this._reached = reached
+		this._goal.classList.toggle('is-reached', reached)
+		this._goalLabel.textContent = reached ? 'Objectif atteint !' : 'Objectif du jour'
+		if (justReached) gsap.fromTo(this._goal, { scale: 1.15 }, { scale: 1, duration: 0.5, ease: 'steps(5)' })
+		return justReached
+	}
 
-		if (change < 0) {
-			gsap.fromTo(this._manager, { x: -6 }, { x: 0, duration: 0.4, ease: 'steps(6)' })
-		}
+	/**
+	 * Where you should be by now (0 → 1 of the day). The bar turns orange/red when you're behind.
+	 * @param {number} dayProgress 0 → 1
+	 * @param {number} deficit how far behind the pace, in share of the goal (≤ 0 = on track)
+	 */
+	setPace(dayProgress, deficit) {
+		this._pace.style.left = `${Math.min(100, dayProgress * 100).toFixed(1)}%`
+		const status = this._reached ? 'reached' : deficit > 0.3 ? 'late' : deficit > 0.1 ? 'behind' : 'ok'
+		if (this._goal.dataset.status !== status) this._goal.dataset.status = status
 	}
 }

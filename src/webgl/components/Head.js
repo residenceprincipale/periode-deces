@@ -17,7 +17,7 @@ const pick = (list) => list[Math.floor(Math.random() * list.length)]
  * The colleague pops over the cubicle wall and tells a story nobody asked for.
  * He talks on his own; every few lines he asks "… hein ?" and you must nod (Space)
  * within `nodWindow` seconds. Miss it: he rewinds. Miss too many: he leaves vexed (fail).
- * Sit through the whole story: complete (small satisfaction bonus, set in Main).
+ * Sit through the whole story: complete. Leave him vexed: fail, and Main raises today's K€ goal.
  *
  * He blocks the dialogue channel (subtitlesManager.isBusy) the whole time: you can't take a call,
  * but the other tasks keep piling up.

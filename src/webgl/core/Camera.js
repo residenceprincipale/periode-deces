@@ -295,6 +295,12 @@ export default class Camera {
 		})
 	}
 
+	/** Lean toward the boss popping up on the left (game over). Returns the tween. */
+	bossAnimation() {
+		gsap.killTweensOf(this.instance.position)
+		return gsap.to(this.instance.position, { x: -0.9, y: 3, z: 1.2, duration: 0.8, ease: 'steps(8)' })
+	}
+
 	/**
 	 * Game-over zoom-out (T-204): from the desk, back and up through the ceiling to a high view of the office.
 	 * Slow start, fast end, choppy steps. Call restore() before playing again.
@@ -302,20 +308,23 @@ export default class Camera {
 	 * @returns {gsap.core.Tween}
 	 */
 	zoomOut({ duration = 4, onUpdate } = {}) {
-		gsap.killTweensOf(this.instance.position)
-		const from = this.options.position.clone()
+		const from = new Vector3()
 		const target = this.options.target.clone()
 		const position = this.instance.position
 		const look = new Vector3()
 		const proxy = { t: 0 }
 
-		this.instance.far = ZOOM_OUT_FAR
-		this.instance.updateProjectionMatrix()
-
 		return gsap.to(proxy, {
 			t: 1,
 			duration,
 			ease: 'steps(32)',
+			// Set up when the zoom actually starts (it's usually queued after the boss), not when it's created
+			onStart: () => {
+				gsap.killTweensOf(position)
+				from.copy(position) // wherever the camera is (it may be leaning toward the boss)
+				this.instance.far = ZOOM_OUT_FAR
+				this.instance.updateProjectionMatrix()
+			},
 			onUpdate: () => {
 				const k = proxy.t * proxy.t
 				position.lerpVectors(from, ZOOM_OUT_POSITION, k)

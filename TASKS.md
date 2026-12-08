@@ -42,7 +42,7 @@ The owner's answers (2026-12-08). Details in AGENTS.md §1.
 
 **Guiding principle: the laziest solution that still feels convincing.** The goal is to finish a polished-feeling mini-game, not to build systems. If a task can be done with existing pieces (subtitles, GSAP, CSS overlays), do that.
 
-- **"Satisfaction du N+1" meter** = the health bar. It's a horizontal bar in a top corner of the screen with **the manager's face** at one end. The face gets angrier as the bar drops (sprites from A-006). A missed task costs a lot, a failed task a little, a completed task gives a little back. At 0 you're fired.
+- *(Superseded by G-1: the daily K€ goal and the boss replace this meter.)* **"Satisfaction du N+1" meter** = the health bar. It's a horizontal bar in a top corner of the screen with **the manager's face** at one end. The face gets angrier as the bar drops (sprites from A-006). A missed task costs a lot, a failed task a little, a completed task gives a little back. At 0 you're fired.
 - **A day is a short timed round** (~60 s; the monitor clock runs 09:00 → 18:00). Then comes the "JOUR X" panel with K€ earned, a small satisfaction refill, and the next day.
 - **Difficulty per day**: tasks spawn faster, each task's patience timer gets shorter, more tasks can be active at once, and new task types unlock (day 1 phone + server, day 2 graph, day 3 colleague, later mail). Unlocking also teaches the game without a tutorial.
 - **Score** = total K€ + days survived. Best score saved locally.
@@ -51,6 +51,34 @@ The owner's answers (2026-12-08). Details in AGENTS.md §1.
 - **Game-over zoom-out** = a last-minute polish item (T-204), not a priority.
 
 ---
+
+## Feedback round 2 (owner, 2026-12-08): work in this order
+
+### G-1 · Daily K€ goal replaces satisfaction; the boss fires you
+Status: done · Role: dev
+The top-left bar is today's K€ goal (`goal.*` in game-settings.json) with a pace marker. Missed tasks cost only the money not made (owner's choice). The colleague leaving vexed adds `tasks.head.goalPenaltyOnVexed` to today's goal. At 18:00 (after the closing grace) goal reached → next day; missed → `Boss.js` rises over the cubicle wall from the left, the camera leans to him, he says a `bossLines` line, then the zoom-out and the card (which now shows goal vs earned). The JOUR N panel shows today's goal. Screen degradation follows how far behind the pace you are.
+
+### G-2 · Text variants everywhere
+Status: ready · Role: dev + content
+Any line can be a list of alternatives plus `{placeholders}` (helper started in `utils/text.js`: `pick`, `fillTemplate`). Apply to phone dialogue, emails, the graph app's title/stock name (e.g. `{crypto}`), colleague stories, boss lines, day review. Document the format for writers.
+
+### G-3 · Computer activities
+Status: ready · Role: dev
+- **G-3a graph ("cac-a-rentre") redo**: clean UI drawn in code (the % overflows on the left today); the curve always starts going down; live "on target" feedback when close to the grey line; **→** speeds the line up (harder, faster). Owner to say whether finishing faster pays more.
+- **G-3b mail keyboard only**: ↑/↓ + **Enter** to send (Space stays the colleague's nod key); remove click-to-send.
+- **G-3c annoyances**: ad/pop-up windows on the monitor that cover the activity and must be closed, more frequent each day (fake trading course, "PC infecté", Windows update, "Kévin vous a mentionné"). Owner to say: close with a click on ✕ or with a key.
+
+### G-4 · Readability & feedback
+Status: ready · Role: dev
+- **G-4a** circular arrow indicator spinning around the fan blades while the fan task waits + a bigger invisible grab zone.
+- **G-4b** smoke and wind: soft round puffs instead of squares, fewer/slower; wind as thin curved streaks.
+- **G-4c** replace the camera shake (owner dislikes it). Recommended: the object itself reacts (phone slammed, monitor glitch, fan sparks) + a big stamped "RATÉ" with a sound. Other options offered: red edge flash, hit-stop freeze, K€ counter flashing "−X K€".
+
+### G-5 · Living office (later)
+Status: proposed · Role: dev + design
+Code now: tally-mark post-it of days on the cork board, coffee cups and post-its piling up, paper planes, gibberish speech bubbles over far cubicles. Needs art: colleagues walking by, server visibly deteriorating per day (A-001 variants).
+
+Dropped: the phone cord swing.
 
 ## P0: Bugs that break the game
 
@@ -142,6 +170,7 @@ Done when:
 Notes: spawner now runs on game time (`Main._updateSpawner`) with `scenes/Main/difficulty.js`; `utils/screen.js` has `worldToScreen()` and `floatingText()` for overlays.
 
 ### T-108 · "Satisfaction du N+1" meter (lose condition)
+**Superseded by G-1 (daily K€ goal)**: the satisfaction bar and the manager face in the HUD are gone.
 Status: done · Priority: P1 · Role: dev · Depends on: T-103
 Files: scenes/Main/index.js (or new `GameState.js`), index.html, style.css
 Goal: the game's health bar. Values come from `game-settings.json` → `satisfaction` (start 100; miss −25, fail −10, complete +5, new day +20, capped at 100); 0 → game over.
@@ -308,12 +337,20 @@ Deliver:
 - [ ] check that it reads well through the pixel filter at the game camera
 
 ### A-006 · Manager face for the satisfaction bar
+**Superseded (round 2)**: no more HUD face. Wanted instead: a **boss head model** (A-007) for `Boss.js`, which uses a red-tinted copy of the colleague's head for now.
 Status: ready · Priority: P1 · Role: design
 Goal: the manager's face sits at the end of the "Satisfaction du N+1" health bar (T-108) and shows how he feels. **5 moods**: happy, neutral, annoyed, angry, furious (red, vein popping, steam). Same framing in every sprite, so swapping them doesn't jump.
 Deliver:
 - [ ] 5 pixel-art PNGs, square (e.g. 64×64 or 96×96), transparent background, in `public/textures/manager/` named `manager-1.png` (happy) … `manager-5.png` (furious)
 - [ ] optional: the bar frame and fill as a sprite, if a drawn bar looks better than CSS
 - [ ] style matching the game: VT323 UI, orange `#fcb637` / near-black `#150f00` palette, crude satirical look (a "startup CEO": Patagonia vest, AirPods, too-white teeth)
+
+### A-007 · Boss (N+1) head model
+Status: ready · Priority: P2 · Role: design
+Goal: the boss who fires you at game over (G-1). He pops over the cubicle wall from the left, like the colleague. Today `Boss.js` uses the colleague's head tinted red as a placeholder.
+Done when:
+- [ ] `public/models/boss.glb`, same setup as `head.glb` (one textured mesh, unlit, origin at the neck, facing +Z), furious expression
+- [ ] add it to `scenes/Main/sources.json` as `bossModel` and swap `headModel` for it in `Boss._createMesh()` (or ask a dev)
 
 ### A-002 · Computer screen art for Mail (and Zoom if approved)
 Status: ready · Priority: P2 · Role: design
