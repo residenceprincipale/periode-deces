@@ -68,7 +68,7 @@ Renaming any of these breaks the game. The left column is the file, the right is
 1. Model and bake in Blender, following §1–§3. Name the moving or lit parts clearly (lowercase-with-dashes for new files).
 2. Export to `public/models/` (same file name if replacing).
 3. If new: ask your agent to add it to `src/webgl/scenes/Main/sources.json` and hook it into the code. For a static prop, that's a few lines in a component.
-4. Run `npm run dev`, open `http://localhost:3000/#debug`. The debug panel lets you move objects that have a `settings.js` and **Save** their position back to the code.
+4. Run `bun run dev`, open `http://localhost:3000/#debug`. The debug panel lets you move objects that have a `settings.js` and **Save** their position back to the code.
 5. Check it **through the pixel filter**: what looks fine in Blender may turn to mush at 2 px pixels with reduced colours.
 6. Commit the `.glb` and textures together, with a gitmoji message (`🍱 : new server model`).
 

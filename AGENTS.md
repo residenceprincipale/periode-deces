@@ -69,8 +69,8 @@ The full game loop is playable: endless days, five desk tasks, satisfaction bar,
 ## 3. Running it
 
 ```bash
-npm install
-npm run dev          # vite on port 3000, root = src/
+bun install
+bun run dev          # vite on port 3000, root = src/
 ```
 
 - `http://localhost:3000/#debug` enables debug mode. It adds the three.js Inspector, a "Project" parameters panel, a **Save** button that writes tweaked values back into `*/settings.js` files (via a dev-only Vite middleware in `vite.config.js`), and an **Events** folder to trigger each task by hand.
@@ -78,7 +78,7 @@ npm run dev          # vite on port 3000, root = src/
 - `window.experience` is exposed globally for console poking. Example: `experience.activeScene.phone.showTask()`.
 - Controls: **Space/Enter** = continue/confirm, **Z E R** = phone QTE (shown as keycaps, in shuffled order), **↑/↓** = graph and mail, **mouse drag** = fan, **click** = answer phone or open computer alert, **M** = mute.
 - `.claude/launch.json` has a `dev` config on port 3011, because port 3000 is often taken on the owner's machine.
-- No tests, no linter script. Prettier config: tabs, single quotes, no semicolons, 120 cols (`.prettierrc`).
+- Package manager: **bun** (only `bun.lock` is kept). No tests, no linter script. Prettier config: tabs, single quotes, no semicolons, 120 cols (`.prettierrc`).
 
 ## 4. Tech stack
 

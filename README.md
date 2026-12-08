@@ -8,9 +8,9 @@ satisfaction drains. Survive as many days as you can before you're fired for *"m
 Desktop browser, keyboard + mouse. three.js `WebGPURenderer` (WebGL2 fallback), Vite, GSAP.
 
 ```bash
-npm install
-npm run dev        # http://localhost:3000  (add #debug for the debug panel)
-npm run build
+bun install
+bun run dev        # http://localhost:3000  (add #debug for the debug panel)
+bun run build
 ```
 
 Controls: **Space/Enter** continue · **Z E R** phone QTE · **↑/↓** graph and mail · **mouse drag** fan ·
