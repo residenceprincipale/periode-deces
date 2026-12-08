@@ -2,10 +2,9 @@ import Experience from 'core/Experience.js'
 import { MathUtils, MeshBasicMaterial } from 'three/webgpu'
 import Component from '../core/Component'
 import { gsap } from 'gsap'
+import gameSettings from '@/game-settings.json'
 
-const SETTINGS = {
-	TURNS: 4,
-}
+const SETTINGS = gameSettings.tasks.fan
 
 export default class Fan extends Component {
 	constructor() {
@@ -19,7 +18,7 @@ export default class Fan extends Component {
 
 		this._helixDirection = 0
 		this._targetRotation = 0
-		this.score = 2
+		this.score = SETTINGS.reward
 		this._createListeners()
 	}
 
@@ -80,7 +79,7 @@ export default class Fan extends Component {
 		}
 		this._targetRotation += angleDelta * this._helixDirection
 
-		if (Math.abs(this._targetRotation) > Math.PI * 2 * SETTINGS.TURNS) {
+		if (Math.abs(this._targetRotation) > Math.PI * 2 * SETTINGS.turns) {
 			this.showTaskTl?.kill()
 			this.witness.material.color.set(0xffffff)
 			this.isPlaying = false

@@ -99,7 +99,7 @@ Done when:
 Suggested order: T-100 → T-104 → T-103 → T-108 → T-101 → T-102 → T-107. T-105, T-106 and T-109 can run in parallel once T-104 is done.
 
 ### T-100 · Gameplay settings file (`src/game-settings.json`)
-Status: ready · Priority: P1 · Role: dev
+Status: done · Priority: P1 · Role: dev
 Files: new src/game-settings.json, scenes/Main/index.js, Fan.js, Phone.js, Graph.js, Head.js
 Goal: one JSON file holds every number that changes how the game feels, so the team can tweak and replay fast. Move existing literals into it now (fan `TURNS: 4`, scores `2`/`10`/`10`, spawn `5000` ms, focus `30000` ms, graph speed). Later tasks add their keys here instead of hardcoding. Suggested shape (seconds, K€):
 ```json
@@ -118,9 +118,9 @@ Goal: one JSON file holds every number that changes how the game feels, so the t
 }
 ```
 Done when:
-- [ ] the file exists, is imported once (e.g. `import settings from '@/game-settings.json'`), and is the only source of these values
-- [ ] editing a value and saving reloads the game with the new value (Vite does this for JSON imports)
-- [ ] each key is explained in a short "Tuning" section added to AGENTS.md (JSON can't hold comments)
+- [x] the file exists, is imported once (e.g. `import settings from '@/game-settings.json'`), and is the only source of these values
+- [x] editing a value and saving reloads the game with the new value (Vite does this for JSON imports)
+- [x] each key is explained in a short "Tuning" section added to AGENTS.md (JSON can't hold comments)
 Notes: keep the shape flat and readable; a game designer edits this, not a developer.
 
 ### T-104 · Formalize the Task base class

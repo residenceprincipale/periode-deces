@@ -1,0 +1,65 @@
+{
+	"day": {
+		"duration": 60,
+		"clockStart": 9,
+		"clockEnd": 18,
+		"endGrace": 8
+	},
+	"spawn": {
+		"firstDelay": 1.5,
+		"intervalStart": 6,
+		"intervalFactorPerDay": 0.85,
+		"intervalMin": 1.5,
+		"maxActiveStart": 2,
+		"maxActiveEveryDays": 2,
+		"maxActiveCap": 4
+	},
+	"patience": {
+		"start": 15,
+		"factorPerDay": 0.9,
+		"min": 5
+	},
+	"unlocks": {
+		"phone": 1,
+		"fan": 1,
+		"computer": 2,
+		"head": 3,
+		"mail": 4
+	},
+	"satisfaction": {
+		"start": 100,
+		"miss": -25,
+		"fail": -10,
+		"complete": 5,
+		"newDay": 20
+	},
+	"tasks": {
+		"fan": {
+			"reward": 2,
+			"turns": 4,
+			"patienceMultiplier": 1.2
+		},
+		"phone": {
+			"reward": 10,
+			"rewardOnError": 2,
+			"patienceMultiplier": 1
+		},
+		"computer": {
+			"reward": 10,
+			"patienceMultiplier": 1,
+			"graphSpeed": 2,
+			"graphStep": 5
+		},
+		"head": {
+			"everySecondsStart": 30,
+			"everySecondsMin": 15,
+			"everySecondsFactorPerDay": 0.9,
+			"lineHold": 1.4,
+			"nodWindow": 2,
+			"nodEveryLines": 3,
+			"maxMissedNods": 3,
+			"rewindLines": 2,
+			"satisfactionOnComplete": 3
+		}
+	}
+}

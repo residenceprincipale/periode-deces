@@ -10,6 +10,7 @@ import Desk from 'components/Desk.js'
 import Head from 'components/Head.js'
 import gsap from 'gsap'
 import { isContinueKey } from '@/webgl/utils/keyboardControls.js'
+import gameSettings from '@/game-settings.json'
 
 export default class Main {
 	constructor() {
@@ -117,7 +118,7 @@ export default class Main {
 		])
 	}
 
-	_randomTasks(timeout = 5000) {
+	_randomTasks(timeout = gameSettings.spawn.intervalStart * 1000) {
 		this._stopSpawning()
 		this._spawnInterval = setInterval(() => {
 			const randomIndex = Math.floor(Math.random() * this.tasks.length)
@@ -134,7 +135,7 @@ export default class Main {
 		this._spawnInterval = null
 	}
 
-	_randomFocusTasks = (timeout = 30000) => {
+	_randomFocusTasks = (timeout = gameSettings.tasks.head.everySecondsStart * 1000) => {
 		let randomTask
 		const repeat = () => {
 			if (this.tasks.find((task) => task.mesh.name === 'phone').isPlaying) {

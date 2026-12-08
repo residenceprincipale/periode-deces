@@ -2,6 +2,9 @@ import { gsap } from 'gsap'
 
 import Experience from 'core/Experience.js'
 import EventEmitter from '@/webgl/core/EventEmitter'
+import gameSettings from '@/game-settings.json'
+
+const SETTINGS = gameSettings.tasks.computer
 
 const GRAPH_REFERENCE = { width: 85, height: 40 }
 const GRAPH_TEMPLATE = [
@@ -29,7 +32,7 @@ export default class Graph extends EventEmitter {
 		this.camera = this.experience.camera
 		this.resources = this.scene.resources
 
-		this.score = 10
+		this.score = SETTINGS.reward
 
 		this._element = document.body.querySelector('.graph')
 		this._notification = this._element.querySelector('.notification')
@@ -130,8 +133,8 @@ export default class Graph extends EventEmitter {
 		const scaleX = this._displayWidth / GRAPH_REFERENCE.width
 		const scaleY = this._displayHeight / GRAPH_REFERENCE.height
 
-		this.drawingSpeed = 2 * scaleX
-		this._verticalStep = 5 * scaleY
+		this.drawingSpeed = SETTINGS.graphSpeed * scaleX
+		this._verticalStep = SETTINGS.graphStep * scaleY
 	}
 
 	_scaleGraphPoint({ x, y }) {

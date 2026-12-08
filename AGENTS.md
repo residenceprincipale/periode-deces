@@ -175,8 +175,32 @@ task.update()   // optional, called by Main.update() each frame (wired by hand p
 
 ## 8. Tuning (`src/game-settings.json`)
 
-The file doesn't exist yet; T-100 creates it. Whoever adds a key documents it here (JSON can't hold comments). Times are in seconds, rewards in K€.
+Every number that changes how the game feels lives here. Edit, save, and Vite reloads the page. Times are in **seconds**, rewards in **K€**. JSON can't hold comments, so every key is explained below. Whoever adds a key documents it here.
+
+Per-day values follow `start × factor^(day − 1)`, clamped to the `min`.
 
 | Key | Meaning |
 |---|---|
-| _(filled in by T-100)_ | |
+| `day.duration` | real seconds in one work day |
+| `day.clockStart` / `day.clockEnd` | hours shown on the monitor clock at the start/end of the day (9 → 18) |
+| `day.endGrace` | after the clock hits `clockEnd`, max seconds to let an in-progress task finish before the day ends anyway |
+| `spawn.firstDelay` | seconds before the first task of a day |
+| `spawn.intervalStart` / `intervalFactorPerDay` / `intervalMin` | seconds between two task spawns, shrinking each day |
+| `spawn.maxActiveStart` / `maxActiveEveryDays` / `maxActiveCap` | how many tasks may wait for you at once: starts at `maxActiveStart`, +1 every `maxActiveEveryDays` days, never above `maxActiveCap` |
+| `patience.start` / `factorPerDay` / `min` | seconds a task waits for you before it's **missed**, shrinking each day |
+| `unlocks.<task>` | first day the task can appear (`phone`, `fan`, `computer`, `head` = colleague, `mail`) |
+| `satisfaction.start` | manager satisfaction at the start of a run (0–100; 0 = fired) |
+| `satisfaction.miss` / `fail` / `complete` | change when a task is missed (timer ran out), failed (done badly) or completed |
+| `satisfaction.newDay` | bonus at the start of each new day |
+| `tasks.<task>.reward` | K€ earned when completed |
+| `tasks.<task>.patienceMultiplier` | multiplies `patience` for that task (more than 1 = more forgiving) |
+| `tasks.fan.turns` | full crank turns needed to cool the server |
+| `tasks.phone.rewardOnError` | K€ earned when the client QTE is failed (the call still ends) |
+| `tasks.computer.graphSpeed` / `graphStep` | graph line horizontal speed / vertical step per input tick |
+| `tasks.head.everySecondsStart` / `everySecondsFactorPerDay` / `everySecondsMin` | seconds between colleague visits, shrinking each day |
+| `tasks.head.lineHold` | seconds a fully typed colleague line stays before the next one |
+| `tasks.head.nodEveryLines` | the colleague asks "hein ?" every N lines |
+| `tasks.head.nodWindow` | seconds to press Space to nod |
+| `tasks.head.rewindLines` | lines he repeats when you miss a nod |
+| `tasks.head.maxMissedNods` | missed nods before he leaves vexed (counts as a fail) |
+| `tasks.head.satisfactionOnComplete` | satisfaction bonus when you sat through his whole story |

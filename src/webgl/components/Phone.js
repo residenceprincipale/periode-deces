@@ -3,6 +3,9 @@ import { gsap } from 'gsap'
 import { MeshBasicMaterial, Vector2 } from 'three/webgpu'
 import Component from 'core/Component.js'
 import Bubble from './Bubble'
+import gameSettings from '@/game-settings.json'
+
+const SETTINGS = gameSettings.tasks.phone
 import { isContinueKey } from '@/webgl/utils/keyboardControls.js'
 
 export default class Phone extends Component {
@@ -13,8 +16,8 @@ export default class Phone extends Component {
 		this.scene = this.experience.scene
 		this.camera = this.experience.camera.instance
 		this.resources = this.scene.resources
-		this.score = 10
-		this.errorScore = 2 // client wasn't convinced (QTE failed)
+		this.score = SETTINGS.reward
+		this.errorScore = SETTINGS.rewardOnError // client wasn't convinced (QTE failed)
 		this.calling = new Audio('/audio/phone/calling.wav')
 		this.calling.loop = true
 		this.talking = new Audio('/audio/phone/talking.mp3')
