@@ -44,6 +44,10 @@ export default class Main {
 		this._dayCounterElement = document.getElementById('day-counter')
 		this._dayKeElement = document.getElementById('ke-counter')
 		this._gameOverElement = document.getElementById('gameover')
+		this._gameOverKeElement = document.getElementById('gameover-ke')
+		this._gameOverDayElement = document.getElementById('gameover-day')
+		this._gameOverBestElement = document.getElementById('gameover-best')
+		this._gameOverRecordElement = document.querySelector('.gameover-record')
 		this._clockElement = document.querySelector('.screen-clock')
 
 		this.hud = new Hud()
@@ -269,26 +273,51 @@ export default class Main {
 
 	// ─── Game over ────────────────────────────────────────────────────────────
 
+	/** Fired: freeze the desk, optional cinematic (T-204), then the dismissal card with stats */
 	_gameOver() {
 		if (this._phase === 'gameover' || this._phase === 'menu') return
 		this._phase = 'gameover'
 		this._clearDesk()
 		this.hud.hide()
 
-		gsap.to(this._gameOverElement, {
-			opacity: 1,
-			duration: 0.25,
-			ease: 'sine.inOut',
-			onComplete: () => {
-				const handleKeyDown = (event) => {
-					if (!isContinueKey(event)) return
-					removeEventListener('keydown', handleKeyDown)
-					gsap.to(this._gameOverElement, { opacity: 0, duration: 0.25, ease: 'sine.inOut' })
-					this._startRun()
-				}
-				addEventListener('keydown', handleKeyDown)
-			},
-		})
+		const isRecord = this._saveBestScore()
+		this._gameOverKeElement.textContent = this._score.toLocaleString('fr-FR')
+		this._gameOverDayElement.textContent = this._day
+		this._gameOverBestElement.textContent = this._bestScore.toLocaleString('fr-FR')
+		this._gameOverRecordElement.classList.toggle('is-visible', isRecord)
+
+		gsap
+			.timeline()
+			.add(this._playFiredCinematic())
+			.to(this._gameOverElement, { opacity: 1, duration: 0.25, ease: 'sine.inOut' })
+			.call(() => this._waitForRestart())
+	}
+
+	/**
+	 * Hook for the game-over zoom-out (T-204). Returns a timeline played before the card.
+	 * @returns {gsap.core.Timeline}
+	 */
+	_playFiredCinematic() {
+		return gsap.timeline()
+	}
+
+	/** @returns {boolean} true if this run is a new record */
+	_saveBestScore() {
+		const key = 'periode-deces:best-score'
+		const previous = Number(localStorage.getItem(key)) || 0
+		this._bestScore = Math.max(previous, this._score)
+		if (this._score > previous) localStorage.setItem(key, String(this._score))
+		return this._score > previous && this._score > 0
+	}
+
+	_waitForRestart() {
+		const handleKeyDown = (event) => {
+			if (!isContinueKey(event)) return
+			removeEventListener('keydown', handleKeyDown)
+			gsap.to(this._gameOverElement, { opacity: 0, duration: 0.25, ease: 'sine.inOut' })
+			this._startRun()
+		}
+		addEventListener('keydown', handleKeyDown)
 	}
 
 	// ─── Loop ─────────────────────────────────────────────────────────────────

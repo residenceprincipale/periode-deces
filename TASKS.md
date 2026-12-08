@@ -163,14 +163,14 @@ Done when:
 Notes: duplicate `id="ke-counter"` fixed (game over uses `#gameover-ke`). `Main` is now a phase machine (`menu → intro → work → closing → intro… / gameover`); debug Events has "End day". Tasks still waiting at 18:00 are dropped without penalty.
 
 ### T-102 · Game over flow and best score
-Status: ready · Priority: P1 · Role: dev · Depends on: T-108, T-003
+Status: done · Priority: P1 · Role: dev · Depends on: T-108, T-003
 Files: scenes/Main/index.js, index.html (`#gameover`), style.css
 Goal: `_playGameOverAnimation()` exists but nothing calls it.
 Done when:
-- [ ] game over stops spawning, kills active tasks and freezes gameplay input
-- [ ] shows the final K€, days survived, and best score (from `localStorage`)
-- [ ] Space restarts cleanly without a reload
-- [ ] a hook exists so T-204's zoom-out animation can play before the screen
+- [x] game over stops spawning, kills active tasks and freezes gameplay input
+- [x] shows the final K€, days survived, and best score (from `localStorage`, key `periode-deces:best-score`), plus a "Nouveau record !" tag
+- [x] Space restarts cleanly without a reload
+- [x] a hook exists so T-204's zoom-out animation can play before the screen (`Main._playFiredCinematic()` returns a timeline)
 
 ### T-107 · HUD: K€ score, popups, clock
 Status: done · Priority: P1 · Role: dev

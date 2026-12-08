@@ -63,7 +63,7 @@ The game is a playable **prototype**, not a full game loop yet.
 | **Colleague** interruption | ⚠️ works alone, but its spawner is commented out |
 | Mail / Zoom computer activities | ❌ empty stubs |
 | Day cycle (clock 09:00 → 18:00 on the monitor, JOUR N panel), difficulty curve, missed tasks, satisfaction bar | ✅ works (tuned in `src/game-settings.json`) |
-| Game over and restart | ⚠️ restart without reload works, but nothing triggers game over yet (debug Events → "Game over") |
+| Game over and restart | ✅ satisfaction at 0 → dismissal card with K€, day reached, best score; Space restarts |
 | Sound | partial: phone ring/talk/hang-up, typewriter blip |
 
 ## 3. Running it
