@@ -1,17 +1,28 @@
 import Experience from 'core/Experience.js'
-import { Fn, float, floor, vec4, renderOutput } from 'three/tsl'
+import { Fn, floor, vec4, renderOutput, uniform, screenUV, length, smoothstep } from 'three/tsl'
 import { NoToneMapping, RenderPipeline, WebGPURenderer } from 'three/webgpu'
 import { Inspector } from 'three/addons/inspector/Inspector.js'
 import { pixelationPass } from 'three/addons/tsl/display/PixelationPassNode.js'
 import { CSS3DRenderer } from 'three/addons/renderers/CSS3DRenderer.js'
 
-const POSTERIZE_LEVELS = 17
-const PIXEL_SIZE = 2
+// Healthy look → fully degraded look (setDegradation(1), when you're about to be fired)
+const POSTERIZE_LEVELS = { healthy: 17, degraded: 6 }
+const PIXEL_SIZE = { healthy: 2, degraded: 4 }
+const VIGNETTE_MAX = 0.85
+
+const posterizeLevels = uniform(POSTERIZE_LEVELS.healthy)
+const vignetteStrength = uniform(0)
 
 const posterize = Fn(([color]) => {
-	const levels = float(POSTERIZE_LEVELS)
-	const rgb = floor(color.rgb.mul(levels)).div(levels)
+	const rgb = floor(color.rgb.mul(posterizeLevels)).div(posterizeLevels)
 	return vec4(rgb, color.a)
+})
+
+// Dark edges, 0 = none
+const vignette = Fn(([color]) => {
+	const distance = length(screenUV.sub(0.5)).mul(1.4)
+	const shade = smoothstep(0.45, 1, distance).mul(vignetteStrength).oneMinus()
+	return vec4(color.rgb.mul(shade), color.a)
 })
 
 export default class Renderer {
@@ -56,11 +67,24 @@ export default class Renderer {
 	}
 
 	_createPipeline() {
-		this._pixelationPass = pixelationPass(this.scene, this.camera.instance, PIXEL_SIZE, 0, 0)
+		this._pixelSize = uniform(PIXEL_SIZE.healthy)
+		this._pixelationPass = pixelationPass(this.scene, this.camera.instance, this._pixelSize, 0, 0)
 
 		this._pipeline = new RenderPipeline(this.instance)
 		this._pipeline.outputColorTransform = false
-		this._pipeline.outputNode = renderOutput(posterize(this._pixelationPass), NoToneMapping)
+		this._pipeline.outputNode = renderOutput(vignette(posterize(this._pixelationPass)), NoToneMapping)
+	}
+
+	/**
+	 * The picture gets worse as the manager's satisfaction drops: bigger pixels, fewer colors, dark vignette.
+	 * @param {number} amount 0 = normal … 1 = about to be fired
+	 */
+	setDegradation(amount) {
+		const t = Math.max(0, Math.min(1, amount))
+		// Whole pixels only (2, 3, 4): fractional sizes look blurry, not retro
+		this._pixelSize.value = Math.round(PIXEL_SIZE.healthy + (PIXEL_SIZE.degraded - PIXEL_SIZE.healthy) * t)
+		posterizeLevels.value = Math.round(POSTERIZE_LEVELS.healthy + (POSTERIZE_LEVELS.degraded - POSTERIZE_LEVELS.healthy) * t)
+		vignetteStrength.value = VIGNETTE_MAX * t
 	}
 
 	_createLoop() {

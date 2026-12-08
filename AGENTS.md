@@ -146,7 +146,7 @@ reset() from any state ──▶ idle, silently
 - Get shared systems through `this.experience = new Experience()` (singleton). Don't pass them through constructors.
 - Assets: add an entry to `scenes/Main/sources.json`, then read `this.scene.resources.items.<name>`. Desk props share one baked atlas, `bakeTexture`, on **UV channel 1**, with unlit `MeshBasicMaterial`. Details in docs/ART_PIPELINE.md.
 - Tweakable transforms and params go in a sibling `settings.js` (`export default {...}` with a `file` path). Register it with `debug.registerFile()` so the debug Save button persists it. See `Background.js` and `WallFan.js`.
-- Visual style: pixelated (`PIXEL_SIZE = 2`, `POSTERIZE_LEVELS = 17` in `Renderer.js`). HTML overlays use the `.pixelated` class and `steps()` easing. Keep new UI consistent with this.
+- Visual style: pixelated (`PIXEL_SIZE`, `POSTERIZE_LEVELS` in `Renderer.js`; uniforms, degraded by `Renderer.setDegradation()` as satisfaction drops). HTML overlays use the `.pixelated` class and `steps()` easing. Keep new UI consistent with this.
 - Player-facing text is French. Keys live in `utils/keyboardControls.js`. Never hardcode keys elsewhere. Match keys with `event.key` (the letter) so they work on both AZERTY and QWERTY.
 - **Gameplay numbers (timings, rewards, difficulty, satisfaction) live only in `src/game-settings.json`** (created by T-100). Never hardcode them in a component, so the team can tweak and replay fast. Document new keys in the Tuning section (§8).
 - Commit style: gitmoji + short description (`✨ : add score`, `🐛 : …`, `♻️ : …`).
@@ -195,6 +195,7 @@ Per-day values follow `start × factor^(day − 1)`, clamped to the `min`.
 | `unlocks.<task>` | first day the task can appear (`phone`, `fan`, `computer`, `head` = colleague, `mail`) |
 | `satisfaction.start` | manager satisfaction at the start of a run (0–100; 0 = fired) |
 | `satisfaction.miss` / `fail` / `complete` | change when a task is missed (timer ran out), failed (done badly) or completed |
+| `satisfaction.degradeBelow` | under this satisfaction the picture degrades (pixel size 2 → 4, posterize 17 → 6 colors, dark vignette), fully at 0 |
 | `satisfaction.newDay` | bonus at the start of each new day |
 | `tasks.<task>.reward` | K€ earned when completed |
 | `tasks.<task>.patienceMultiplier` | multiplies `patience` for that task (more than 1 = more forgiving) |

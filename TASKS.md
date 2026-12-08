@@ -235,9 +235,10 @@ Goal: screen shake on misses, a ka-ching on completion, the phone cord swinging,
 Notes (shipped): miss = camera shake + thud, fail = smaller shake, any reward = ka-ching, day panel = fanfare (all synthesized in `utils/sound.js`). From day 2 the JOUR panel shows two random "Évaluation de performance" lines about yesterday (`dayReviewLines` in `src/subtitles.js`, stats tracked in `Main._createJuice`). `Camera.shake()` moves the camera group on x. Not done: the phone cord swing (the cord isn't a separate mesh; needs art). The day panel titles now scale with the viewport.
 
 ### T-206 · The screen degrades as satisfaction drops
-Status: ready · Priority: P2 · Role: dev · Depends on: T-108
+Status: done · Priority: P2 · Role: dev · Depends on: T-108
 Files: core/Renderer.js
 Goal: drive `PIXEL_SIZE` (2 → 4) and `POSTERIZE_LEVELS` (17 → 6) from the satisfaction meter (make them uniforms), plus a vignette. It's cheap, readable, on-theme feedback that you're about to be fired.
+Notes (shipped): `Renderer.setDegradation(0…1)` drives pixel size (whole steps 2/3/4), posterize levels and a TSL vignette, all uniforms. Main maps satisfaction to it below `satisfaction.degradeBelow`. The CSS3D computer screen stays crisp (it's HTML), which keeps the graph readable.
 
 ### T-201 · Mail activity (GMAIL in the taskbar)
 Status: ready · Priority: P2 · Role: dev + content · Depends on: T-104

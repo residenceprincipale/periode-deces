@@ -200,12 +200,20 @@ export default class Main {
 	_setSatisfaction(value) {
 		this._satisfaction = Math.max(0, Math.min(100, value))
 		this.hud.setSatisfaction(this._satisfaction, 0)
+		this._degradeScreen()
+	}
+
+	/** Below `satisfaction.degradeBelow` the picture gets worse (bigger pixels, fewer colors, vignette) */
+	_degradeScreen() {
+		const threshold = gameSettings.satisfaction.degradeBelow
+		this.experience.renderer.setDegradation((threshold - this._satisfaction) / threshold)
 	}
 
 	_changeSatisfaction(amount) {
 		if (this._phase === 'menu' || this._phase === 'gameover') return
 		this._satisfaction = Math.max(0, Math.min(100, this._satisfaction + amount))
 		this.hud.setSatisfaction(this._satisfaction, amount)
+		this._degradeScreen()
 		if (this._satisfaction <= 0) this._gameOver()
 	}
 

@@ -33,7 +33,8 @@
 		"miss": -25,
 		"fail": -10,
 		"complete": 5,
-		"newDay": 20
+		"newDay": 20,
+		"degradeBelow": 60
 	},
 	"tasks": {
 		"fan": {
