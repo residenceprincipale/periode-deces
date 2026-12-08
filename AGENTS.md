@@ -74,7 +74,7 @@ npm run dev          # vite on port 3000, root = src/
 ```
 
 - `http://localhost:3000/#debug` enables debug mode. It adds the three.js Inspector, a "Project" parameters panel, a **Save** button that writes tweaked values back into `*/settings.js` files (via a dev-only Vite middleware in `vite.config.js`), and an **Events** folder to trigger each task by hand.
-- `?scene=main|computer|single-cube` picks a scene (`src/webgl/scenes/config.js`). `main` is the game; the others are sandboxes.
+- `?scene=main` picks a scene (`src/webgl/scenes/config.js`). Only `main` (the game) exists; the old sandboxes were removed in T-302.
 - `window.experience` is exposed globally for console poking. Example: `experience.activeScene.phone.showTask()`.
 - Controls: **Space/Enter** = continue/confirm, **Z E R** = phone QTE (shown as keycaps, in shuffled order), **↑/↓** = graph, **mouse drag** = fan, **click** = answer phone or open computer alert.
 - `.claude/launch.json` has a `dev` config on port 3011, because port 3000 is often taken on the owner's machine.
@@ -111,14 +111,13 @@ src/
     scenes/
       Main/index.js     # THE GAME: builds components, task spawner, score, start/day/game-over flow
       Main/sources.json # assets to load
-      Computer/, SingleCube.js  # sandboxes
     components/         # one file per desk object; each extends Component
       Background.js, Desk.js (+ post-its/posters), WallFan.js  # decor
       Server.js         # takes `_NAS` out of the desk model: heat feedback driven by the fan task, crash on miss
-      Fan.js, Phone.js, Computer/index.js (+ activities/Graph.js, Mail.js, Call.js)       # tasks
+      Fan.js, Phone.js, Computer/index.js (+ activities/Graph.js, Mail.js)       # tasks
       Head.js           # colleague "fake listening" focus task (stories in subtitles.js)
       Bubble.js         # CSS3D speech bubble attached to a 3D object
-    utils/              # keyboardControls (key constants), screen (worldToScreen, floatingText), sound (WebAudio beep/noise), addObjectDebug, transformSettings, AudioManager (unused), AnimationController (unused), InputManager (fps debug cam only)
+    utils/              # keyboardControls (key constants), screen (worldToScreen, floatingText), sound (WebAudio beep/noise), addObjectDebug, transformSettings, AudioManager (unused), InputManager (fps debug cam only)
 public/                 # models/*.glb (Draco), textures/, audio/, draco/
 docs/ART_PIPELINE.md    # how models/bakes are made and what names the code expects
 ```
@@ -162,7 +161,6 @@ reset() from any state ──▶ idle, silently
 - **`bakeTexture` is shared.** `Computer._createMaterial()` sets `texture.channel = 1` on it, which affects every material using it. Don't change it in one place expecting a local effect.
 - `vite.config.js` aliases `three` globally. Import addons from `three/addons/...` and nodes from `three/tsl`.
 - `.env` is tracked in git (T-304).
-- Unused assets: `models/background.glb`, `background-2.glb`, `textures/bake-background-2.png`. `models/task-backgrounds.glb` (`fan-background`, `phone-background`, `computer-background`) was a black silhouette shown behind the selected task in the old arcade "selection mode"; it's loaded but unused.
 - Mobile later means: keep gameplay logic separate from input handling, so touch can be added without rewriting tasks.
 
 ## 7. Where to look for…

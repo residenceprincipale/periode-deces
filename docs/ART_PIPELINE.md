@@ -62,7 +62,6 @@ Renaming any of these breaks the game. The left column is the file, the right is
 | `models/wall-fan.glb` | `fan-base`, `fan` (swings left/right), `fan-pale` (blades, spin around local **Z**) | animated in code |
 | | **`bill`**, **`pantie`** | flutter in the wind (vertex shader). The flutter amplitude follows **UV x: 0 at the attached edge → 1 at the free edge**. Keep that UV orientation. |
 | `models/background-3.glb` | `wall`, `wall_2`, `ceilling`, `floor`, `pillar`, … | static office; one bake |
-| `models/task-backgrounds.glb` | `fan-background`, `phone-background`, `computer-background` | old arcade feature, unused today |
 
 ## 5. Adding or replacing a model: checklist
 

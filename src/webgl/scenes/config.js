@@ -1,9 +1,6 @@
 import Main from './Main'
-import Computer from './Computer'
-import SingleCube from './SingleCube.js'
 
+// ?scene=<key> picks the scene. Only the game is left; add sandboxes here if needed.
 export default {
 	main: Main,
-	computer: Computer,
-	'single-cube': SingleCube,
 }

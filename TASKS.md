@@ -265,8 +265,9 @@ Status: done · Priority: P3 · Role: dev
 `Computer.setScreenPoint()` adds a red `BoxGeometry` to the scene in production. Make it an `Object3D`, or make it visible only in `#debug`.
 
 ### T-302 · Clean up unused assets and code
-Status: ready · Priority: P3 · Role: dev
+Status: done · Priority: P3 · Role: dev
 Unused: `models/background.glb`, `background-2.glb`, `textures/bake-background-2.png`, `utils/AnimationController.js`, `components/Cube`, the `scenes/Computer` sandbox, the Mail/Call stubs once replaced. `task-backgrounds.glb` (old arcade selection silhouettes) can go unless T-103 reuses it as a focus highlight.
+Notes (shipped): removed `background.glb`, `background-2.glb`, `bake-background-2.png`, `task-backgrounds.glb` (+ its sources.json entry), `close_call.wav` (the .mp3 is used), `AnimationController.js`, `components/Cube`, the `computer`/`single-cube` sandbox scenes, the empty `Call.js`. Kept: `AudioManager.js` (for T-303), the `.call` screen markup and `call-notification.png` (for T-202 Zoom).
 
 ### T-303 · Centralize audio
 Status: ready · Priority: P3 · Role: dev
