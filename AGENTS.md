@@ -8,7 +8,7 @@ Read this first. It explains what the game is, what has been decided, how the co
 |---|---|
 | **developer** | §2–§7 below, then [TASKS.md](TASKS.md) tasks with `Role: dev` |
 | **designer / 3D artist** (Blender, bakes, UI art) | [docs/ART_PIPELINE.md](docs/ART_PIPELINE.md), then [TASKS.md](TASKS.md) tasks with `Role: design` |
-| **game designer / writer** (tuning, dialogue, jokes) | §1 below, `src/subtitles.js`, `src/game-settings.json` (all tuning values, T-100), tasks with `Role: content` |
+| **game designer / writer** (tuning, dialogue, jokes) | §1 below, [docs/WRITING.md](docs/WRITING.md) (variants and `{placeholders}`), `src/game-settings.json` (all tuning values), tasks with `Role: content` |
 
 If someone asks "what can I do?", list the `ready` tasks matching their role, highest priority first.
 
@@ -174,6 +174,7 @@ reset() from any state ──▶ idle, silently
 | add dialogue | `src/subtitles.js` (`next` for linear, `success`/`error` + QTE for branching, `where` to render into the bubble instead of subtitles) |
 | add a computer app | copy `components/Computer/activities/Mail.js` (same interface as Graph), add it to `Computer._activities`, markup in `index.html` `.computer-screen-ui` (native screen size 300×166 px) |
 | add an email | `src/mails.js` |
+| show any player-facing text from code | resolve it with `createTextContext()` from `utils/text.js` (variants + `{placeholders}`, see docs/WRITING.md); one context per conversation |
 | change post-processing | `core/Renderer.js` (`_createPipeline`) |
 | change the game flow (start/day/game over) | `scenes/Main/index.js` + overlays in `index.html` |
 | add or replace a 3D model | docs/ART_PIPELINE.md |

@@ -20,7 +20,7 @@ import Hud from './Hud.js'
 import { floatingText } from 'utils/screen.js'
 import { coin, fanfare, thud, registerSounds, toggleMute, isMuted } from 'utils/sound.js'
 import { dayReviewLines, bossLines } from '@/subtitles.js'
-import { fillTemplate, pick } from 'utils/text.js'
+import { createTextContext } from 'utils/text.js'
 import * as difficulty from './difficulty.js'
 
 // Game-over zoom-out (T-204)
@@ -199,11 +199,19 @@ export default class Main {
 	/** Two random absurd KPIs about the day that just ended ('' on day 1) */
 	_dayReview(day) {
 		if (day <= 1) return ''
-		const stats = { ...this._dayStats, earned: this._dayEarned }
+		const s = this._dayStats
+		const t = createTextContext({
+			...s,
+			earned: this._dayEarned,
+			listening: s.head ? 'exemplaire' : 'à challenger',
+			perCoffee: Math.round(this._dayEarned / 3),
+			improvements: s.miss + s.fail,
+			alignment: s.miss ? 'perfectible' : 'disruptif',
+		})
 		return [...dayReviewLines]
 			.sort(() => Math.random() - 0.5)
 			.slice(0, 2)
-			.map((line) => line(stats))
+			.map(t)
 			.join('<br>')
 	}
 
@@ -417,7 +425,7 @@ export default class Main {
 		// You were far behind the goal, so the picture is degraded: clean it up a bit so the reveal reads
 		this.experience.renderer.setDegradation(0.35)
 
-		const line = fillTemplate(pick(bossLines), { earned: this._dayEarned, goal: this._dayGoal, day: this._day })
+		const line = createTextContext({ earned: this._dayEarned, goal: this._dayGoal, day: this._day })(bossLines)
 
 		const timeline = gsap.timeline()
 		timeline.add(this.boss.announce(line))

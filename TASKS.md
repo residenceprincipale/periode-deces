@@ -59,8 +59,9 @@ Status: done · Role: dev
 The top-left bar is today's K€ goal (`goal.*` in game-settings.json) with a pace marker. Missed tasks cost only the money not made (owner's choice). The colleague leaving vexed adds `tasks.head.goalPenaltyOnVexed` to today's goal. At 18:00 (after the closing grace) goal reached → next day; missed → `Boss.js` rises over the cubicle wall from the left, the camera leans to him, he says a `bossLines` line, then the zoom-out and the card (which now shows goal vs earned). The JOUR N panel shows today's goal. Screen degradation follows how far behind the pace you are.
 
 ### G-2 · Text variants everywhere
-Status: ready · Role: dev + content
+Status: done · Role: dev + content
 Any line can be a list of alternatives plus `{placeholders}` (helper started in `utils/text.js`: `pick`, `fillTemplate`). Apply to phone dialogue, emails, the graph app's title/stock name (e.g. `{crypto}`), colleague stories, boss lines, day review. Document the format for writers.
+Notes (shipped): `createTextContext()` in `utils/text.js`; words in `src/vocabulary.js`; writer guide in `docs/WRITING.md`. Phone, emails, colleague, boss and day review all resolve through it, and got a first round of variants. The graph's pair name uses `{crypto}` (G-3a).
 
 ### G-3 · Computer activities
 Status: ready · Role: dev

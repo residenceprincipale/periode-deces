@@ -3,6 +3,7 @@ import EventEmitter from '@/webgl/core/EventEmitter'
 import Experience from '@/webgl/core/Experience'
 import gameSettings from '@/game-settings.json'
 import mails from '@/mails.js'
+import { createTextContext } from '@/webgl/utils/text.js'
 import { UP_KEY, DOWN_KEY, isContinueKey } from '@/webgl/utils/keyboardControls.js'
 
 const SETTINGS = gameSettings.tasks.mail
@@ -63,7 +64,15 @@ export default class Mail extends EventEmitter {
 		this._notification.classList.remove('is-visible', 'is-urgent')
 		this._activity.classList.add('is-visible')
 
-		this._mail = this._pickMail()
+		// Variants + {placeholders}, one {client}, {crypto}… per email
+		const t = createTextContext()
+		this._source = this._pickMail()
+		this._mail = {
+			from: t(this._source.from),
+			subject: t(this._source.subject),
+			body: t(this._source.body),
+			replies: this._source.replies.map((reply) => ({ text: t(reply.text), correct: !!reply.correct })),
+		}
 		this._fromElement.textContent = this._mail.from
 		this._subjectElement.textContent = this._mail.subject
 		this._bodyElement.textContent = this._mail.body
@@ -85,7 +94,7 @@ export default class Mail extends EventEmitter {
 
 	/** Never the same email twice in a row */
 	_pickMail() {
-		const candidates = mails.filter((mail) => mail !== this._mail)
+		const candidates = mails.filter((mail) => mail !== this._source)
 		return candidates[Math.floor(Math.random() * candidates.length)]
 	}
 

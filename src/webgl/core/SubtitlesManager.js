@@ -4,6 +4,7 @@ import Experience from 'core/Experience.js'
 import EventEmitter from 'core/EventEmitter.js'
 import { QTE_KEYS, MUTE_KEY, createKeycap, isCharacterKey, matchesKey } from '@/webgl/utils/keyboardControls.js'
 import { play } from '@/webgl/utils/sound.js'
+import { createTextContext } from '@/webgl/utils/text.js'
 
 /**
  * Single global dialogue channel: typewriter subtitles + key-sequence QTE.
@@ -38,10 +39,12 @@ export class SubtitlesManager extends EventEmitter {
 		if (!this._isActive) {
 			this._isActive = true
 			this._qteFailed = false
+			// Variants + {placeholders}: one {client}, {crypto}… for the whole dialogue
+			this._resolveText = createTextContext()
 		}
 
 		this._currentSubtitle = subtitle
-		this._typeLine(subtitle.text, subtitle.where || this._subtitleElement, () => this._onLineTyped())
+		this._typeLine(this._resolveText(subtitle.text), subtitle.where || this._subtitleElement, () => this._onLineTyped())
 	}
 
 	/**

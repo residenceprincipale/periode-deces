@@ -5,13 +5,13 @@ import gameSettings from '@/game-settings.json'
 import { colleagueStories, colleagueQuestionTags, colleagueReactions } from '@/subtitles.js'
 import { isContinueKey } from '@/webgl/utils/keyboardControls.js'
 import { floatingText } from '@/webgl/utils/screen.js'
+import { createTextContext, pick } from '@/webgl/utils/text.js'
 
 const SETTINGS = gameSettings.tasks.head
 const IDLE_Y = 2
 const TALKING_Y = 2.8
 const CHAR_DELAY = 0.025
 
-const pick = (list) => list[Math.floor(Math.random() * list.length)]
 
 /**
  * The colleague pops over the cubicle wall and tells a story nobody asked for.
@@ -51,6 +51,7 @@ export default class Head extends Task {
 		this.experience.camera.headAnimation()
 
 		this._story = pick(colleagueStories)
+		this._text = createTextContext() // one {crypto}, {place}… per visit
 		this._lineIndex = 0
 		this._missedNods = 0
 		this._linesSinceNod = 0
@@ -79,7 +80,8 @@ export default class Head extends Task {
 
 		this._linesSinceNod++
 		const asksNod = line.nod || this._linesSinceNod >= SETTINGS.nodEveryLines
-		const text = asksNod ? `${line.text.replace(/[.!…]+$/, '')}${pick(colleagueQuestionTags)}` : line.text
+		const lineText = this._text(line.text)
+		const text = asksNod ? `${lineText.replace(/[.!…]+$/, '')}${this._text(colleagueQuestionTags)}` : lineText
 
 		this._step = { type: 'typing' }
 		this.experience.subtitlesManager.say(text, () => (asksNod ? this._askNod() : this._hold()), { charDelay: CHAR_DELAY })
@@ -104,7 +106,7 @@ export default class Head extends Task {
 
 	_nod() {
 		this._hidePrompt()
-		floatingText(this._mouthPosition(), pick(colleagueReactions.nod), 'info')
+		floatingText(this._mouthPosition(), this._text(colleagueReactions.nod), 'info')
 		this._hold(0.3)
 	}
 
@@ -118,14 +120,14 @@ export default class Head extends Task {
 
 		if (this._missedNods >= SETTINGS.maxMissedNods) {
 			this._step = { type: 'typing' }
-			this.experience.subtitlesManager.say(colleagueReactions.vexed, () => this._hold(SETTINGS.lineHold, () => this._finish(false)), {
+			this.experience.subtitlesManager.say(this._text(colleagueReactions.vexed), () => this._hold(SETTINGS.lineHold, () => this._finish(false)), {
 				charDelay: CHAR_DELAY,
 			})
 			return
 		}
 
 		this._step = { type: 'typing' }
-		this.experience.subtitlesManager.say(pick(colleagueReactions.missed), () => {
+		this.experience.subtitlesManager.say(this._text(colleagueReactions.missed), () => {
 			this._hold(SETTINGS.lineHold * 0.6, () => {
 				// He starts over a few lines back (and the next "hein ?" comes after the rewound lines)
 				this._lineIndex = Math.max(0, this._lineIndex - SETTINGS.rewindLines + 1)
