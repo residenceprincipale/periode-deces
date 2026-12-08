@@ -10,7 +10,7 @@ const MOODS = [
 	{ min: -Infinity, emoji: '🤬' },
 ]
 
-/** DOM heads-up display: satisfaction bar with the manager's face. */
+/** DOM heads-up display: satisfaction bar with the manager's face (top-left), K€ and day (top-right). */
 export default class Hud {
 	constructor() {
 		this._element = document.querySelector('.hud')
@@ -18,6 +18,9 @@ export default class Hud {
 		this._emoji = this._element.querySelector('.hud-manager__emoji')
 		this._sprite = this._element.querySelector('.hud-manager__sprite')
 		this._barFill = this._element.querySelector('.hud-bar__fill')
+		this._score = this._element.querySelector('.hud-score')
+		this._scoreValue = this._element.querySelector('.hud-score__value')
+		this._dayValue = this._element.querySelector('.hud-day__value')
 
 		this._spritesAvailable = true
 		this._sprite.addEventListener('error', () => {
@@ -36,6 +39,15 @@ export default class Hud {
 
 	hide() {
 		this._element.classList.remove('is-visible')
+	}
+
+	setScore(value, gained = 0) {
+		this._scoreValue.textContent = value.toLocaleString('fr-FR')
+		if (gained > 0) gsap.fromTo(this._score, { scale: 1.25 }, { scale: 1, duration: 0.3, ease: 'steps(4)' })
+	}
+
+	setDay(day) {
+		this._dayValue.textContent = day
 	}
 
 	/**

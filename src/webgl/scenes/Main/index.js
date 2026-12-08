@@ -51,11 +51,12 @@ export default class Main {
 	}
 
 	_createScore() {
-		this._scoreElement = document.querySelector('.score')
 		this._setScore(0)
 
-		const handleReward = (reward = 0) => {
-			this._setScore(this._score + reward)
+		const handleReward = (reward = 0, task) => {
+			if (reward <= 0) return
+			this._setScore(this._score + reward, reward)
+			floatingText(task.anchor, `+${reward} K€`, 'gain')
 		}
 
 		this._allTasks.forEach((task) => {
@@ -90,9 +91,9 @@ export default class Main {
 		if (this._satisfaction <= 0) this._playGameOverAnimation()
 	}
 
-	_setScore(score) {
+	_setScore(score, gained = 0) {
 		this._score = score
-		this._scoreElement.textContent = this._score
+		this.hud.setScore(score, gained)
 	}
 
 	/** Stop spawning and put every task back to idle. */

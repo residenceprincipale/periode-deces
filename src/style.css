@@ -519,12 +519,6 @@ body {
 	}
 }
 
-.score {
-	position: fixed;
-	top: 0;
-	left: 0;
-	font-size: 64px;
-}
 
 .bubble {
 	position: fixed;
@@ -717,4 +711,40 @@ body {
 .hud[data-mood='5'] .hud-manager {
 	background-color: #fe0d0d;
 	animation: shake 0.3s infinite steps(2);
+}
+
+.hud-stats {
+	position: absolute;
+	top: 20px;
+	right: 24px;
+	display: flex;
+	flex-direction: column;
+	align-items: flex-end;
+	gap: 6px;
+}
+
+.hud-score {
+	display: flex;
+	align-items: baseline;
+	gap: 8px;
+	padding: 0 14px;
+	font-size: 56px;
+	line-height: 1;
+	color: white;
+	background-color: #150f00;
+	box-shadow: 4px 4px 0 #fcb637;
+	transform-origin: right center;
+}
+
+.hud-score__unit {
+	font-size: 32px;
+	color: #fcb637;
+}
+
+.hud-day {
+	font-size: 26px;
+	color: #150f00;
+	background-color: #fcb637;
+	padding: 0 10px;
+	box-shadow: 3px 3px 0 #150f00;
 }

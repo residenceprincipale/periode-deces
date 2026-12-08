@@ -173,9 +173,10 @@ Done when:
 - [ ] a hook exists so T-204's zoom-out animation can play before the screen
 
 ### T-107 · HUD: K€ score, popups, clock
-Status: ready · Priority: P1 · Role: dev
+Status: done · Priority: P1 · Role: dev
 Files: index.html, style.css, scenes/Main/index.js
 Goal: the score is currently an unstyled number in the top-left corner. Show `K€` in VT323 pixel style, a "+10 K€" popup floating up from the completed object (project its 3D position to the screen), and the day number.
+Done: top-right K€ counter (pulses on gain) and "JOUR N" tag in `Hud.js`; "+N K€" floating text from `task.anchor` on every paid complete/fail.
 
 ### T-105 · Graph task: real scoring and variety
 Status: ready · Priority: P1 · Role: dev
