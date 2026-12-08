@@ -10,12 +10,12 @@ import Desk from 'components/Desk.js'
 import Head from 'components/Head.js'
 import Server from 'components/Server.js'
 import gsap from 'gsap'
-import { isContinueKey } from '@/webgl/utils/keyboardControls.js'
+import { isContinueKey, matchesKey, MUTE_KEY } from '@/webgl/utils/keyboardControls.js'
 import gameSettings from '@/game-settings.json'
 import TaskTimers from 'components/TaskTimers.js'
 import Hud from './Hud.js'
 import { floatingText } from 'utils/screen.js'
-import { coin, fanfare, thud } from 'utils/sound.js'
+import { coin, fanfare, thud, registerSounds, toggleMute, isMuted } from 'utils/sound.js'
 import { dayReviewLines } from '@/subtitles.js'
 import * as difficulty from './difficulty.js'
 
@@ -55,7 +55,12 @@ export default class Main {
 		this._gameOverRecordElement = document.querySelector('.gameover-record')
 		this._clockElement = document.querySelector('.screen-clock')
 
+		registerSounds(this.scene.resources.items)
 		this.hud = new Hud()
+		this.hud.setMuted(isMuted())
+		addEventListener('keydown', (event) => {
+			if (!event.repeat && matchesKey(event, MUTE_KEY)) this.hud.setMuted(toggleMute())
+		})
 		this._createSceneComponents()
 		this._createScore()
 		this._createSatisfaction()

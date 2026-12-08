@@ -91,5 +91,20 @@
 		"path": "textures/wallfan/pantie-bill-2.png",
 		"colorSpace": "srgb",
 		"flipY": false
+	},
+	{
+		"name": "phoneRingSound",
+		"type": "audio",
+		"path": "audio/phone/calling.wav"
+	},
+	{
+		"name": "phoneHangUpSound",
+		"type": "audio",
+		"path": "audio/phone/close_call.mp3"
+	},
+	{
+		"name": "typeSound",
+		"type": "audio",
+		"path": "audio/type.mp3"
 	}
 ]

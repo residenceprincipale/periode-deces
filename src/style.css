@@ -679,6 +679,18 @@ body {
 	}
 }
 
+.hud-mute {
+	display: none;
+	padding: 0 6px;
+	font-size: 20px;
+	color: #f4efe1;
+	background-color: #150f00;
+}
+
+.hud-mute.is-visible {
+	display: block;
+}
+
 /* ── Server overheating (Server.js) ── */
 .heat-vignette {
 	position: fixed;

@@ -4,6 +4,8 @@
 export const CONTINUE_KEYS = [' ', 'Enter']
 export const CONTINUE_LABEL = 'ESPACE'
 export const QTE_KEYS = ['z', 'e', 'r']
+/** Mute / unmute all sounds (never used as a QTE key) */
+export const MUTE_KEY = 'm'
 /** Graph steering, mail reply selection */
 export const UP_KEY = 'ArrowUp'
 export const DOWN_KEY = 'ArrowDown'

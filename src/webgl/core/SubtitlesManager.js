@@ -2,7 +2,8 @@ import subtitles from '@/subtitles.js'
 import { gsap } from 'gsap'
 import Experience from 'core/Experience.js'
 import EventEmitter from 'core/EventEmitter.js'
-import { QTE_KEYS, createKeycap, isCharacterKey, matchesKey } from '@/webgl/utils/keyboardControls.js'
+import { QTE_KEYS, MUTE_KEY, createKeycap, isCharacterKey, matchesKey } from '@/webgl/utils/keyboardControls.js'
+import { play } from '@/webgl/utils/sound.js'
 
 /**
  * Single global dialogue channel: typewriter subtitles + key-sequence QTE.
@@ -16,7 +17,6 @@ export class SubtitlesManager extends EventEmitter {
 		this._nextElement = document.querySelector('.next')
 		this._experience = new Experience()
 
-		this.typeAudio = new Audio('/audio/type.mp3')
 
 		this._qteKeycaps = QTE_KEYS.map((key) => createKeycap(key, { key }))
 		this._qteKeycaps.forEach((keycap) => this._qteElement.appendChild(keycap))
@@ -74,13 +74,17 @@ export class SubtitlesManager extends EventEmitter {
 		this.tl = gsap.set(spanElements, {
 			stagger: {
 				each: charDelay,
-				onComplete: () => {
-					this.typeAudio.play().catch(() => {})
-				},
+				onComplete: () => this._playTypeSound(),
 			},
 			autoAlpha: 1,
 			onComplete: onTyped,
 		})
+	}
+
+	/** Typewriter blip; one at a time, so fast typing doesn't stack dozens of them */
+	_playTypeSound() {
+		if (this._typeSound?.playing) return
+		this._typeSound = play('typeSound')
 	}
 
 	_onLineTyped() {
@@ -103,7 +107,7 @@ export class SubtitlesManager extends EventEmitter {
 
 		if (this._currentSubtitle.next) {
 			this.playSubtitle(this._currentSubtitle.next)
-			this.typeAudio.play().catch(() => {})
+			this._playTypeSound()
 			return
 		}
 
@@ -128,7 +132,8 @@ export class SubtitlesManager extends EventEmitter {
 
 		this._qteHandler = (event) => {
 			// Only letters count: arrows (graph), Space/Enter (continue) and modifiers are ignored
-			if (event.repeat || !isCharacterKey(event)) return
+			// The mute key isn't an answer
+			if (event.repeat || !isCharacterKey(event) || matchesKey(event, MUTE_KEY)) return
 
 			const expected = keycaps[index]
 			if (matchesKey(event, expected.dataset.key)) {

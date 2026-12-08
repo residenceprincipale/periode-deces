@@ -64,7 +64,7 @@ The game is a playable **prototype**, not a full game loop yet.
 | Mail computer activity | ✅ from day 4, the computer shows the graph or a mail (pick the aligned reply). Zoom is still a stub (T-202, proposed) |
 | Day cycle (clock 09:00 → 18:00 on the monitor, JOUR N panel), difficulty curve, missed tasks, satisfaction bar | ✅ works (tuned in `src/game-settings.json`) |
 | Game over and restart | ✅ satisfaction at 0 → dismissal card with K€, day reached, best score; Space restarts |
-| Sound | partial: phone ring/talk/hang-up, typewriter blip |
+| Sound | ✅ one system (`utils/sound.js`): phone ring/hang-up, typewriter blip, synthesized alarm/crash/ka-ching/fanfare; M mutes (saved). No music yet |
 
 ## 3. Running it
 
@@ -76,7 +76,7 @@ npm run dev          # vite on port 3000, root = src/
 - `http://localhost:3000/#debug` enables debug mode. It adds the three.js Inspector, a "Project" parameters panel, a **Save** button that writes tweaked values back into `*/settings.js` files (via a dev-only Vite middleware in `vite.config.js`), and an **Events** folder to trigger each task by hand.
 - `?scene=main` picks a scene (`src/webgl/scenes/config.js`). Only `main` (the game) exists; the old sandboxes were removed in T-302.
 - `window.experience` is exposed globally for console poking. Example: `experience.activeScene.phone.showTask()`.
-- Controls: **Space/Enter** = continue/confirm, **Z E R** = phone QTE (shown as keycaps, in shuffled order), **↑/↓** = graph, **mouse drag** = fan, **click** = answer phone or open computer alert.
+- Controls: **Space/Enter** = continue/confirm, **Z E R** = phone QTE (shown as keycaps, in shuffled order), **↑/↓** = graph, **mouse drag** = fan, **click** = answer phone or open computer alert, **M** = mute.
 - `.claude/launch.json` has a `dev` config on port 3011, because port 3000 is often taken on the owner's machine.
 - No tests, no linter script. Prettier config: tabs, single quotes, no semicolons, 120 cols (`.prettierrc`).
 
@@ -117,7 +117,7 @@ src/
       Fan.js, Phone.js, Computer/index.js (+ activities/Graph.js, Mail.js)       # tasks
       Head.js           # colleague "fake listening" focus task (stories in subtitles.js)
       Bubble.js         # CSS3D speech bubble attached to a 3D object
-    utils/              # keyboardControls (key constants), screen (worldToScreen, floatingText), sound (WebAudio beep/noise), addObjectDebug, transformSettings, AudioManager (unused), InputManager (fps debug cam only)
+    utils/              # keyboardControls (key constants), screen (worldToScreen, floatingText), sound (THE audio system: file sounds via `play()`, synth beeps, master volume, mute), addObjectDebug, transformSettings, InputManager (fps debug cam only)
 public/                 # models/*.glb (Draco), textures/, audio/, draco/
 docs/ART_PIPELINE.md    # how models/bakes are made and what names the code expects
 ```
@@ -143,6 +143,7 @@ reset() from any state ──▶ idle, silently
 
 - Private members use the `_underscore` prefix. Arrow-function class fields (`_handleX = () => {}`) are for listeners, so they can be removed.
 - Get shared systems through `this.experience = new Experience()` (singleton). Don't pass them through constructors.
+- Sounds: never `new Audio()`. Add a `type: "audio"` entry to `sources.json` and call `play(name)` from `utils/sound.js` (or a synthesized `beep()`), so mute and volume apply.
 - Assets: add an entry to `scenes/Main/sources.json`, then read `this.scene.resources.items.<name>`. Desk props share one baked atlas, `bakeTexture`, on **UV channel 1**, with unlit `MeshBasicMaterial`. Details in docs/ART_PIPELINE.md.
 - Tweakable transforms and params go in a sibling `settings.js` (`export default {...}` with a `file` path). Register it with `debug.registerFile()` so the debug Save button persists it. See `Background.js` and `WallFan.js`.
 - Visual style: pixelated (`PIXEL_SIZE`, `POSTERIZE_LEVELS` in `Renderer.js`; uniforms, degraded by `Renderer.setDegradation()` as satisfaction drops). HTML overlays use the `.pixelated` class and `steps()` easing. Keep new UI consistent with this.

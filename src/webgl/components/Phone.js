@@ -8,6 +8,7 @@ import gameSettings from '@/game-settings.json'
 import { isContinueKey } from '@/webgl/utils/keyboardControls.js'
 import { floatingText } from '@/webgl/utils/screen.js'
 import { setCursor, clearCursor } from '@/webgl/utils/cursor.js'
+import { play } from '@/webgl/utils/sound.js'
 
 const SETTINGS = gameSettings.tasks.phone
 
@@ -21,11 +22,6 @@ export default class Phone extends Task {
 		this.resources = this.scene.resources
 		this.score = SETTINGS.reward
 		this.errorScore = SETTINGS.rewardOnError // client wasn't convinced (QTE failed)
-		this.calling = new Audio('/audio/phone/calling.wav')
-		this.calling.loop = true
-		this.talking = new Audio('/audio/phone/talking.mp3')
-		this.talking.loop = true
-		this.closeCall = new Audio('/audio/phone/close_call.mp3')
 
 		this._createMaterial()
 		this._createMesh()
@@ -92,14 +88,13 @@ export default class Phone extends Task {
 	/** Ringing */
 	onShow() {
 		this._shakeAnim.play()
-		this.calling.volume = 0.2
-		this.calling.play().catch(() => {}) // rejected if reset() pauses it before it starts
+		this._ring = play('phoneRingSound', { volume: 0.2, loop: true })
 	}
 
 	onPlay() {
 		clearCursor(this)
 		this._shakeAnim.pause()
-		this.calling.pause()
+		this._ring?.stop()
 		this._answerAnim.play(0)
 		this._bubble.display()
 
@@ -130,13 +125,13 @@ export default class Phone extends Task {
 	onUpdate() {
 		if (!this.isShowed) return
 		this._shakeAnim.timeScale(1 + this.urgency * 2)
-		this.calling.volume = Math.min(1, 0.2 + this.urgency * 0.6)
+		this._ring?.setVolume(Math.min(1, 0.2 + this.urgency * 0.6))
 	}
 
 	/** The client hung up */
 	onMiss() {
 		this.onReset('showing')
-		this.closeCall.play().catch(() => {})
+		play('phoneHangUpSound')
 	}
 
 	/** Back to idle immediately: no ringing, handset on its base, no dialogue. */
@@ -151,10 +146,7 @@ export default class Phone extends Task {
 		this._telModel.rotation.copy(this._baseTelValues.rotation)
 		this._telModel.position.copy(this._baseTelValues.position)
 
-		for (const audio of [this.calling, this.talking, this.closeCall]) {
-			audio.pause()
-			audio.currentTime = 0
-		}
+		this._ring?.stop()
 
 		this._bubble.reset()
 		clearCursor(this)
@@ -243,9 +235,7 @@ export default class Phone extends Task {
 					y: this._baseTelValues.position.y,
 					z: this._baseTelValues.position.z,
 					ease: 'steps(10)',
-					onComplete: () => {
-						this.closeCall.play().catch(() => {})
-					},
+					onComplete: () => play('phoneHangUpSound'),
 				},
 				0
 			)

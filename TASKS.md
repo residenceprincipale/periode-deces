@@ -270,8 +270,9 @@ Unused: `models/background.glb`, `background-2.glb`, `textures/bake-background-2
 Notes (shipped): removed `background.glb`, `background-2.glb`, `bake-background-2.png`, `task-backgrounds.glb` (+ its sources.json entry), `close_call.wav` (the .mp3 is used), `AnimationController.js`, `components/Cube`, the `computer`/`single-cube` sandbox scenes, the empty `Call.js`. Kept: `AudioManager.js` (for T-303), the `.call` screen markup and `call-notification.png` (for T-202 Zoom).
 
 ### T-303 · Centralize audio
-Status: ready · Priority: P3 · Role: dev
+Status: done · Priority: P3 · Role: dev
 Phone and SubtitlesManager use raw `new Audio()`. Route everything through one manager (reuse `utils/AudioManager.js`), with master volume and mute (M key), preloaded through `Resources`.
+Notes (shipped): the old `AudioManager.js` was a positional-audio starter template, so it was removed rather than reused. `utils/sound.js` is the manager: AudioBuffers preloaded through Resources (`type: "audio"` in sources.json), `play(name, { volume, loop })` returns a handle (`stop`, `setVolume`, `playing`), master gain, `toggleMute()` (M, saved in localStorage, 🔇 in the HUD; M never counts as a QTE key). Unused `talking.mp3` removed.
 
 ### T-304 · Repo hygiene
 Status: ready · Priority: P3 · Role: dev

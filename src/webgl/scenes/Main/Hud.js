@@ -46,6 +46,11 @@ export default class Hud {
 		if (gained > 0) gsap.fromTo(this._score, { scale: 1.25 }, { scale: 1, duration: 0.3, ease: 'steps(4)' })
 	}
 
+	/** 🔇 next to the score while the sound is off (M) */
+	setMuted(muted) {
+		this._element.querySelector('.hud-mute')?.classList.toggle('is-visible', muted)
+	}
+
 	setDay(day) {
 		this._dayValue.textContent = day
 	}
