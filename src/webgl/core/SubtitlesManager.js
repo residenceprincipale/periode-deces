@@ -2,8 +2,12 @@ import subtitles from '@/subtitles.js'
 import { gsap } from 'gsap'
 import Experience from 'core/Experience.js'
 import EventEmitter from 'core/EventEmitter.js'
-import { isContinueKey, matchesKey } from '@/webgl/utils/keyboardControls.js'
+import { QTE_KEYS, createKeycap, isCharacterKey, matchesKey } from '@/webgl/utils/keyboardControls.js'
 
+/**
+ * Single global dialogue channel: typewriter subtitles + key-sequence QTE.
+ * Emits 'finish' with [{ qteFailed }] when a dialogue reaches a line with no `next`.
+ */
 export class SubtitlesManager extends EventEmitter {
 	constructor() {
 		super()
@@ -13,105 +17,135 @@ export class SubtitlesManager extends EventEmitter {
 		this._experience = new Experience()
 
 		this.typeAudio = new Audio('/audio/type.mp3')
+
+		this._qteKeycaps = QTE_KEYS.map((key) => createKeycap(key, { key }))
+		this._qteKeycaps.forEach((keycap) => this._qteElement.appendChild(keycap))
+
+		this._isActive = false
+		this._qteFailed = false
 	}
 
 	playSubtitle(key) {
-		this._currentSubtitle = subtitles[key]
-		if (!this._currentSubtitle) throw new Error('key doesnt exist')
-		const textElement = this._currentSubtitle.where || this._subtitleElement
-		textElement.innerText = ''
+		const subtitle = subtitles[key]
+		if (!subtitle) throw new Error(`subtitle key "${key}" doesn't exist`)
+
+		// First line of a new dialogue
+		if (!this._isActive) {
+			this._isActive = true
+			this._qteFailed = false
+		}
+
+		this._currentSubtitle = subtitle
+		this._textElement = subtitle.where || this._subtitleElement
+		this._textElement.innerText = ''
 		this._nextElement.style.opacity = '0'
-		const splitText = this._currentSubtitle.text.split('')
 
-		const spanElements = []
-
-		splitText.forEach((char) => {
+		const spanElements = subtitle.text.split('').map((char) => {
 			const span = document.createElement('span')
 			span.style.visibility = 'hidden'
 			span.innerText = char
-			textElement.appendChild(span)
-			spanElements.push(span)
+			this._textElement.appendChild(span)
+			return span
 		})
+
+		this.tl?.kill()
 		this.tl = gsap.set(spanElements, {
 			stagger: {
 				each: 0.05,
 				onComplete: () => {
-					this.typeAudio.play()
+					this.typeAudio.play().catch(() => {})
 				},
 			},
 			autoAlpha: 1,
-			onComplete: () => {
-				this._nextElement.style.opacity = '1'
-				if (this._currentSubtitle.success) {
-					this.playQte()
-				}
-			},
+			onComplete: () => this._onLineTyped(),
 		})
 	}
 
-	next() {
-		if (this.blockSubtitle) return
-		if (this.tl.progress() < 1) {
-			this.tl.seek(this.tl.duration())
+	_onLineTyped() {
+		if (this._currentSubtitle.success) {
+			this.playQte()
+		} else {
 			this._nextElement.style.opacity = '1'
-			if (this._currentSubtitle.success) {
-				this.playQte()
-				return
-			}
+		}
+	}
+
+	next() {
+		if (!this._isActive || this.blockSubtitle || !this.tl) return
+
+		// Still typing: show the whole line at once
+		if (this.tl.progress() < 1) {
+			this.tl.progress(1, true)
+			this._onLineTyped()
 			return
 		}
 
 		if (this._currentSubtitle.next) {
 			this.playSubtitle(this._currentSubtitle.next)
-			this.typeAudio.play()
-		} else {
-			this._subtitleElement.innerText = ''
-			this.trigger('finish')
+			this.typeAudio.play().catch(() => {})
+			return
 		}
-		this._nextElement.style.opacity = '0'
+
+		const qteFailed = this._qteFailed
+		this.reset()
+		this.trigger('finish', [{ qteFailed }])
 	}
 
 	playQte() {
 		this._nextElement.style.opacity = '0'
 		this._qteElement.style.opacity = '1'
 		this.blockSubtitle = true
-		const children = Array.from(this._qteElement.children)
-		children.sort(() => Math.random() - 0.5)
-		children.forEach((child) => {
-			child.classList.remove('key-hint--pressed')
-			this._qteElement.appendChild(child)
+
+		const keycaps = [...this._qteKeycaps].sort(() => Math.random() - 0.5)
+		keycaps.forEach((keycap) => {
+			keycap.classList.remove('key-hint--pressed')
+			this._qteElement.appendChild(keycap)
 		})
+
+		const { success, error } = this._currentSubtitle
 		let index = 0
 
-		const endQte = () => {
-			this._qteElement.style.opacity = '0'
-			removeEventListener('keydown', handleDown)
-			this.blockSubtitle = false
-		}
+		this._qteHandler = (event) => {
+			// Only letters count: arrows (graph), Space/Enter (continue) and modifiers are ignored
+			if (event.repeat || !isCharacterKey(event)) return
 
-		const handleDown = (event) => {
-			if (isContinueKey(event)) return
-
-			const firstChild = this._qteElement.children[index]
-			const expectedKey = firstChild.dataset.key
-
-			if (expectedKey && matchesKey(event, expectedKey)) {
-				firstChild.classList.add('key-hint--pressed')
+			const expected = keycaps[index]
+			if (matchesKey(event, expected.dataset.key)) {
+				expected.classList.add('key-hint--pressed')
 				index++
-			} else if (expectedKey) {
-				this.playSubtitle(this._currentSubtitle.error)
-				endQte()
-				return
-			}
-
-			if (index === children.length) {
-				this.playSubtitle(this._currentSubtitle.success)
-				endQte()
+				if (index === keycaps.length) {
+					this._endQte()
+					this.playSubtitle(success)
+				}
+			} else {
+				this._qteFailed = true
+				this._endQte()
+				this.playSubtitle(error)
 			}
 		}
 
-		requestAnimationFrame(() => {
-			addEventListener('keydown', handleDown)
+		// Next frame, so the key press that revealed the QTE isn't counted
+		this._qteFrame = requestAnimationFrame(() => {
+			addEventListener('keydown', this._qteHandler)
 		})
+	}
+
+	_endQte() {
+		cancelAnimationFrame(this._qteFrame)
+		if (this._qteHandler) removeEventListener('keydown', this._qteHandler)
+		this._qteHandler = null
+		this._qteElement.style.opacity = '0'
+		this.blockSubtitle = false
+	}
+
+	/** Stop any dialogue immediately and clear the UI. Does not emit 'finish'. */
+	reset() {
+		this.tl?.kill()
+		this.tl = null
+		this._endQte()
+		this._subtitleElement.innerText = ''
+		if (this._textElement) this._textElement.innerText = ''
+		this._nextElement.style.opacity = '0'
+		this._currentSubtitle = null
+		this._isActive = false
 	}
 }

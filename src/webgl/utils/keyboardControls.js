@@ -1,4 +1,8 @@
-export const CONTINUE_KEY = 'a'
+// Single source of truth for gameplay keys. Match on `event.key` (the character),
+// so letters work the same on AZERTY and QWERTY layouts.
+
+export const CONTINUE_KEYS = [' ', 'Enter']
+export const CONTINUE_LABEL = 'ESPACE'
 export const QTE_KEYS = ['z', 'e', 'r']
 
 export function matchesKey(event, key) {
@@ -6,5 +10,33 @@ export function matchesKey(event, key) {
 }
 
 export function isContinueKey(event) {
-	return matchesKey(event, CONTINUE_KEY)
+	return CONTINUE_KEYS.some((key) => matchesKey(event, key))
+}
+
+// Letter/digit keys only: ignores arrows, modifiers, function keys…
+export function isCharacterKey(event) {
+	return event.key.length === 1 && event.key !== ' '
+}
+
+/**
+ * Pixel keycap element, styled by `.keycap` in style.css.
+ * @param {string} label text shown on the key
+ * @param {{ key?: string, wide?: boolean, className?: string }} options
+ */
+export function createKeycap(label, { key, wide = false, className = '' } = {}) {
+	const element = document.createElement('kbd')
+	element.className = `keycap pixelated ${wide ? 'keycap--wide' : ''} ${className}`.trim()
+	element.textContent = label.toUpperCase()
+	if (key) element.dataset.key = key
+	return element
+}
+
+/**
+ * Replace every `[data-keycap="continue"]` placeholder in the HTML with the continue keycap.
+ */
+export function mountContinueKeycaps(root = document) {
+	root.querySelectorAll('[data-keycap="continue"]').forEach((placeholder) => {
+		const keycap = createKeycap(CONTINUE_LABEL, { wide: true, className: placeholder.className })
+		placeholder.replaceWith(keycap)
+	})
 }

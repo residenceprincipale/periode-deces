@@ -259,18 +259,49 @@ body {
 	transition: 0.5s steps(10);
 	pointer-events: none;
 
-	img {
-		transition: 0.5s steps(10);
-		width: 64px;
+	.keycap {
+		font-size: 40px;
+		min-width: 64px;
+		height: 64px;
 	}
+}
+
+/* Pixel keyboard key, built by createKeycap() in utils/keyboardControls.js */
+.keycap {
+	display: inline-flex;
+	align-items: center;
+	justify-content: center;
+	box-sizing: border-box;
+	min-width: 1.6em;
+	height: 1.6em;
+	padding: 0 0.3em;
+	font-family: VT323, monospace;
+	font-size: inherit;
+	line-height: 1;
+	color: #150f00;
+	background-color: #f4efe1;
+	border: 3px solid #150f00;
+	box-shadow: 0 5px 0 #150f00;
+	transform: translateY(-5px);
+	transition: transform 0.1s steps(2), box-shadow 0.1s steps(2), background-color 0.1s steps(2);
+}
+
+.keycap--wide {
+	padding: 0 0.6em;
+}
+
+.keycap.key-hint--pressed {
+	background-color: #3cb043;
+	color: white;
+	box-shadow: 0 0 0 #150f00;
+	transform: translateY(0);
 }
 
 .next {
 	position: fixed;
 	bottom: 50px;
 	right: 75px;
-	width: 64px;
-	height: 64px;
+	font-size: 32px;
 	transition: 0.5s;
 	opacity: 0;
 
@@ -289,8 +320,6 @@ body {
 }
 
 .start-menu {
-	display: none;
-	visibility: hidden;
 	pointer-events: none;
 	background-color: #150f00c8;
 	position: fixed;
@@ -318,15 +347,13 @@ body {
 }
 
 .start-menu-cta {
-	height: 1.75rem;
 	font-size: 1.75rem;
 	display: flex;
 	align-items: center;
 	gap: 0.75rem;
 	text-transform: uppercase;
 
-	img {
-		height: 100%;
+	.keycap {
 		animation: btnCTA 1.5s infinite;
 	}
 }
@@ -432,15 +459,13 @@ body {
 }
 
 .gameover-cta {
-	height: 1.75rem;
 	font-size: 1.75rem;
 	display: flex;
 	align-items: center;
 	gap: 0.75rem;
 	text-transform: uppercase;
 
-	img {
-		height: 100%;
+	.keycap {
 		animation: btnCTA 1.5s infinite;
 	}
 }
