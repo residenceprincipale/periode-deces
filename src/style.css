@@ -1,3 +1,8 @@
+/* Overlay scale, updated by utils/uiScale.js */
+:root {
+	--ui-scale: 1;
+}
+
 * {
 	margin: 0;
 	padding: 0;
@@ -322,6 +327,7 @@ body {
 }
 
 .subtitle {
+	zoom: var(--ui-scale);
 	position: fixed;
 	bottom: 100px;
 	left: 0;
@@ -346,6 +352,7 @@ body {
 }
 
 .qte {
+	zoom: var(--ui-scale);
 	display: flex;
 	gap: 24px;
 	position: fixed;
@@ -396,6 +403,7 @@ body {
 }
 
 .next {
+	zoom: var(--ui-scale);
 	position: fixed;
 	bottom: 50px;
 	right: 75px;
@@ -435,7 +443,7 @@ body {
 .start-menu-logo {
 	width: 50%;
 	max-width: 700px;
-	margin-bottom: 10rem;
+	margin-bottom: min(10rem, 12vh);
 
 	transform: rotate(-3deg);
 
@@ -445,6 +453,7 @@ body {
 }
 
 .start-menu-cta {
+	zoom: var(--ui-scale);
 	font-size: 1.75rem;
 	display: flex;
 	align-items: center;
@@ -591,6 +600,7 @@ body {
 }
 
 .gameover-cta {
+	zoom: var(--ui-scale);
 	font-size: 1.75rem;
 	display: flex;
 	align-items: center;
@@ -607,6 +617,7 @@ body {
 }
 
 .gameover-title {
+	zoom: var(--ui-scale);
 	position: absolute;
 	transform: translate(-50%, -25%) rotate(-1deg);
 	left: 50%;
@@ -702,6 +713,8 @@ body {
 }
 
 .server-temp {
+	scale: var(--ui-scale);
+	transform-origin: left top;
 	position: fixed;
 	z-index: 6;
 	padding: 2px 8px;
@@ -735,6 +748,7 @@ body {
 
 /* ── Colleague nod prompt (Head.js) ── */
 .nod-prompt {
+	zoom: var(--ui-scale);
 	position: fixed;
 	bottom: 190px;
 	left: 0;
@@ -774,6 +788,7 @@ body {
 
 /* ── Task timer bars & floating texts (TaskTimers.js, utils/screen.js) ── */
 .task-timer {
+	scale: var(--ui-scale);
 	position: fixed;
 	z-index: 5;
 	width: 72px;
@@ -809,6 +824,7 @@ body {
 }
 
 .floating-text {
+	scale: var(--ui-scale);
 	position: fixed;
 	z-index: 20;
 	transform: translate(-50%, -100%);
@@ -865,6 +881,7 @@ body {
 }
 
 .hud-satisfaction {
+	zoom: var(--ui-scale);
 	position: absolute;
 	top: 20px;
 	left: 20px;
@@ -939,6 +956,7 @@ body {
 }
 
 .hud-stats {
+	zoom: var(--ui-scale);
 	position: absolute;
 	top: 20px;
 	right: 24px;

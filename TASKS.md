@@ -287,8 +287,9 @@ Fan and Phone set `canvas.style.cursor`, Computer sets `document.documentElement
 Notes (shipped): `utils/cursor.js` → `setCursor(this, 'pointer')` / `clearCursor(this)`, on `<html>`. Only the component that set a cursor can clear it.
 
 ### T-306 · Resolution-independent `.bubble` and overlays
-Status: ready · Priority: P3 · Role: dev
+Status: done · Priority: P3 · Role: dev
 Overlay sizes are fixed px/rem (e.g. `.day-title` at 20rem, `.bubble` at 500px). Check 1280×720 through 2560×1440 and scale with the viewport. This also prepares L-001.
+Notes (shipped): `utils/uiScale.js` sets `--ui-scale` = min(w/1440, h/900), clamped 0.6–2. CSS-anchored overlays use `zoom: var(--ui-scale)` (subtitle, QTE, next, nod prompt, HUD blocks, start/game-over CTAs); JS-positioned ones (task timers, floating texts, server °C label) use `scale:` so their coordinates stay right. The bubble and the computer screen are CSS3D, so they already follow the 3D view. Checked at 1280×720 (×0.8) and 2560×1440 (×1.6).
 
 ---
 
