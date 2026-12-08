@@ -48,9 +48,9 @@ Completing tasks earns **K€**. The game runs in **endless days** ("JOUR 1, 2, 
 | Colleague | An obstacle task: he talks on his own and you must "fake listen" by pressing Space when he asks "hein ?". Miss it and he rewinds; miss too often and he complains to the manager. |
 | Game over | Camera zooms out over endless identical cubicles. Last-minute polish, low priority. |
 
-## 2. Current state (2026-12-08, after the P0 bug fixes)
+## 2. Current state (2026-12-08, after the P0–P3 code tasks)
 
-The game is a playable **prototype**, not a full game loop yet.
+The full game loop is playable: endless days, five desk tasks, satisfaction bar, game over with the zoom-out. What's left is mostly art (A-* tasks in TASKS.md), owner decisions (proposed tasks, lockfile), feedback tuning in `game-settings.json`, and the mobile teaser (L-001).
 
 | Area | State |
 |---|---|
