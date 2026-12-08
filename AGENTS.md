@@ -22,7 +22,7 @@ It's a **short satirical web mini-game**, not a story game. The player is a new 
 
 - **Server cooling (the hand-crank fan).** The server next to the desk overheats because the cooling system is cheap, so you crank the fan by hand to ventilate it. That's the joke.
 - **Phone.** A client calls; you pitch them through dialogue and a key-sequence QTE.
-- **Computer.** A "KP Invest" trading alert where you pump the stock line. Mail and Zoom are planned.
+- **Computer.** A "KP Invest" trading alert where you follow the stock line, or (from day 4) an email where you pick the most corporate reply. Zoom is planned.
 - **Colleague.** He pops his head over the cubicle wall and tells an endless, miserable story (holidays, crypto, CrossFit…); you fake-listen by pressing Space when he asks "hein ?". It blocks you while other tasks keep piling up.
 
 Completing tasks earns **K€**. The game runs in **endless days** ("JOUR 1, 2, 3…"). Each day spawns tasks faster, and you get less time to handle each one. Eventually you miss too many and get fired for *"manque d'assertivité"*. Your score is K€ earned and days survived.
@@ -61,7 +61,7 @@ The game is a playable **prototype**, not a full game loop yet.
 | Task: **Graph** (KP Invest trading) | ⚠️ works, scoring is fake |
 | Task: **Phone** client call with QTE | ✅ works (Space to talk, Z/E/R keycaps for the QTE; a failed QTE pays less) |
 | **Colleague** "fake listening" | ✅ from day 3: random story, Space to nod at "hein ?", rewinds on a miss, leaves vexed (fail) after too many |
-| Mail / Zoom computer activities | ❌ empty stubs |
+| Mail computer activity | ✅ from day 4, the computer shows the graph or a mail (pick the aligned reply). Zoom is still a stub (T-202, proposed) |
 | Day cycle (clock 09:00 → 18:00 on the monitor, JOUR N panel), difficulty curve, missed tasks, satisfaction bar | ✅ works (tuned in `src/game-settings.json`) |
 | Game over and restart | ✅ satisfaction at 0 → dismissal card with K€, day reached, best score; Space restarts |
 | Sound | partial: phone ring/talk/hang-up, typewriter blip |
@@ -148,6 +148,7 @@ reset() from any state ──▶ idle, silently
 - Tweakable transforms and params go in a sibling `settings.js` (`export default {...}` with a `file` path). Register it with `debug.registerFile()` so the debug Save button persists it. See `Background.js` and `WallFan.js`.
 - Visual style: pixelated (`PIXEL_SIZE`, `POSTERIZE_LEVELS` in `Renderer.js`; uniforms, degraded by `Renderer.setDegradation()` as satisfaction drops). HTML overlays use the `.pixelated` class and `steps()` easing. Keep new UI consistent with this.
 - Player-facing text is French. Keys live in `utils/keyboardControls.js`. Never hardcode keys elsewhere. Match keys with `event.key` (the letter) so they work on both AZERTY and QWERTY.
+- Arrow keys: `UP_KEY` / `DOWN_KEY` in `utils/keyboardControls.js` (graph, mail).
 - **Gameplay numbers (timings, rewards, difficulty, satisfaction) live only in `src/game-settings.json`** (created by T-100). Never hardcode them in a component, so the team can tweak and replay fast. Document new keys in the Tuning section (§8).
 - Commit style: gitmoji + short description (`✨ : add score`, `🐛 : …`, `♻️ : …`).
 
@@ -171,7 +172,8 @@ reset() from any state ──▶ idle, silently
 | add a new desk task | copy `Fan.js` (simplest) or `Phone.js` (dialogue); register in `Main._createSceneComponents()` + `_setDebugEvents()` |
 | add a colleague story | `colleagueStories` in `src/subtitles.js` (array of `{ text, nod? }`) |
 | add dialogue | `src/subtitles.js` (`next` for linear, `success`/`error` + QTE for branching, `where` to render into the bubble instead of subtitles) |
-| add a computer app | `components/Computer/activities/Graph.js` + matching markup in `index.html` `.computer-screen-ui` (native screen size 300×166 px) |
+| add a computer app | copy `components/Computer/activities/Mail.js` (same interface as Graph), add it to `Computer._activities`, markup in `index.html` `.computer-screen-ui` (native screen size 300×166 px) |
+| add an email | `src/mails.js` |
 | change post-processing | `core/Renderer.js` (`_createPipeline`) |
 | change the game flow (start/day/game over) | `scenes/Main/index.js` + overlays in `index.html` |
 | add or replace a 3D model | docs/ART_PIPELINE.md |
@@ -204,6 +206,7 @@ Per-day values follow `start × factor^(day − 1)`, clamped to the `min`.
 | `tasks.phone.rewardOnError` | K€ earned when the client QTE is failed (the call still ends) |
 | `tasks.computer.graphDuration` | seconds for the graph line to cross the screen |
 | `tasks.computer.graphSteer` | how fast ↑/↓ move the line (screen heights per second) |
+| `tasks.mail.reward` | K€ for the right email reply (a wrong one pays 0 and counts as a fail). Mail shares the computer's patience |
 | `tasks.computer.failBelowAccuracy` | accuracy (0–1) under which the trade counts as failed; the reward is always `reward × accuracy` |
 | `tasks.head.everySecondsStart` / `everySecondsFactorPerDay` / `everySecondsMin` | seconds between colleague visits, shrinking each day |
 | `tasks.head.lineHold` | seconds a fully typed colleague line stays before the next one |

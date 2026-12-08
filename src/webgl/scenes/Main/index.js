@@ -113,6 +113,15 @@ export default class Main {
 		this.experience.debug.setEventsFolder([
 			{ title: 'Fan', start: () => this.fan.show() },
 			{ title: 'Graph', start: () => this.computer.show() && this.computer.play() },
+			{
+				title: 'Mail',
+				start: () => {
+					this.computer.mailUnlocked = true
+					this.computer.reset()
+					while (this.computer.show() && this.computer._activity !== this.computer._activities.mail) this.computer.reset()
+					this.computer.play()
+				},
+			},
 			{ title: 'Phone', start: () => this.phone.show() },
 			{ title: 'Head', start: () => this.head.show() },
 			{ title: 'End day', start: () => this._phase === 'work' && this._endDay() },
@@ -259,6 +268,7 @@ export default class Main {
 		this._dayEarned = 0
 		this._updateClock(0)
 		this.hud.setDay(day)
+		this.computer.mailUnlocked = difficulty.isUnlocked('mail', day)
 		if (day > 1) this._changeSatisfaction(gameSettings.satisfaction.newDay)
 
 		this._dayCounterElement.textContent = day

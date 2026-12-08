@@ -4,6 +4,9 @@
 export const CONTINUE_KEYS = [' ', 'Enter']
 export const CONTINUE_LABEL = 'ESPACE'
 export const QTE_KEYS = ['z', 'e', 'r']
+/** Graph steering, mail reply selection */
+export const UP_KEY = 'ArrowUp'
+export const DOWN_KEY = 'ArrowDown'
 
 export function matchesKey(event, key) {
 	return event.key.toLowerCase() === key.toLowerCase()

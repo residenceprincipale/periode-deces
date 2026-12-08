@@ -43,6 +43,9 @@
 			"patienceMultiplier": 1.2,
 			"coolingPerTurn": 2
 		},
+		"mail": {
+			"reward": 6
+		},
 		"phone": {
 			"reward": 10,
 			"rewardOnError": 2,

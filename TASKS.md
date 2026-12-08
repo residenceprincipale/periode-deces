@@ -241,18 +241,20 @@ Goal: drive `PIXEL_SIZE` (2 → 4) and `POSTERIZE_LEVELS` (17 → 6) from the sa
 Notes (shipped): `Renderer.setDegradation(0…1)` drives pixel size (whole steps 2/3/4), posterize levels and a TSL vignette, all uniforms. Main maps satisfaction to it below `satisfaction.degradeBelow`. The CSS3D computer screen stays crisp (it's HTML), which keeps the graph readable.
 
 ### T-201 · Mail activity (GMAIL in the taskbar)
-Status: ready · Priority: P2 · Role: dev + content · Depends on: T-104
+Status: done · Priority: P2 · Role: dev + content · Depends on: T-104
 Files: Computer/activities/Mail.js (empty), index.html `.mail`, Computer/index.js
 Goal: a notification opens a short email (boss, HR, client, a phishing scam). Pick one of 2–3 canned replies with ↑/↓ and Space. A wrong tone = `fail`. Content is pure jargon satire. Unlock day 4.
 Notes: needs A-002 for the screen art; placeholder CSS is fine until then.
+Notes (shipped): emails live in `src/mails.js` (`{ from, subject, body, replies: [{ text, correct? }] }`, one correct reply each). ↑/↓ + Space/Enter, or click a reply. The keyboard can't send while someone talks to you (`subtitlesManager.isBusy`: phone call or colleague), because Space is theirs; clicking still works. Wrong reply = `fail(0)`; right = `tasks.mail.reward`. The window is placeholder CSS (`.mail-window`); A-002 can replace it.
 
 ### T-202 · Zoom call activity (ZOOM in the taskbar)
 Status: proposed · Priority: P2 · Role: dev
 Goal: a meeting runs on screen *while* other tasks keep spawning. Unmute (`M`) when your name is called; stay muted when the colleague is talking loudly next to you. It's a background multitasking task. Proposed rather than ready, because it overlaps with the colleague mechanic. Owner to confirm.
 
 ### T-203 · Computer picks between activities
-Status: blocked (T-201) · Priority: P2 · Role: dev
+Status: done · Priority: P2 · Role: dev
 Files: Computer/index.js (`showTask` has `//TODO: Show random task`)
+Notes (shipped): `Computer.onShow()` picks the graph, or 50/50 graph/mail once `unlocks.mail` is reached (Main sets `computer.mailUnlocked` each day). Both activities share one interface (showTask, setUrgency, missTask, playTask, update, hide, reset, resize, 'end' + `result`); a new app only has to follow it and be added to `Computer._activities`. Debug: Events → Mail.
 
 ---
 

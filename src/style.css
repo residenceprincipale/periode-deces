@@ -198,29 +198,127 @@ body {
 	height: 100%;
 	top: 0;
 	left: 0;
+	z-index: 1;
+	pointer-events: none;
+}
 
-	display: none;
+.mail .notification,
+.mail .activity {
+	position: absolute;
+	opacity: 0;
+	visibility: hidden;
+	pointer-events: auto;
+}
+
+.mail .notification.is-visible,
+.mail .activity.is-visible {
+	opacity: 1;
+	visibility: visible;
 }
 
 .mail .notification {
 	top: 20%;
 	left: 10%;
-	position: absolute;
 	width: 30%;
-	height: 50%;
-}
-
-.mail .activity {
-	top: 5%;
-	left: 3%;
-	position: absolute;
-	width: 55%;
-	height: 80%;
-	/* background-color: red; */
 }
 
 .mail .notification img {
 	width: 100%;
+}
+
+.mail .notification.is-urgent {
+	animation: shake 0.3s infinite steps(2);
+}
+
+.mail .notification.is-missed {
+	filter: grayscale(1) sepia(1) saturate(6) hue-rotate(-50deg);
+	animation: shake 0.15s infinite steps(2);
+}
+
+/* Placeholder mail window (300×166 screen), until A-002 */
+.mail-window {
+	top: 3%;
+	left: 2%;
+	width: 96%;
+	height: 85%;
+	display: flex;
+	flex-direction: column;
+	box-sizing: border-box;
+	font-family: VT323, monospace;
+	font-size: 12px;
+	line-height: 1;
+	color: #150f00;
+	background-color: #f4efe1;
+	border: 2px solid #150f00;
+
+	p {
+		margin: 0;
+	}
+}
+
+.mail-window__bar {
+	padding: 2px 4px;
+	color: white;
+	background-color: #d93025;
+}
+
+.mail-window__head {
+	padding: 2px 4px;
+	border-bottom: 1px solid #150f00;
+
+	span {
+		white-space: nowrap;
+	}
+}
+
+.mail-body {
+	flex: 1;
+	padding: 3px 4px;
+}
+
+.mail-replies {
+	margin: 0;
+	padding: 2px;
+	list-style: none;
+	border-top: 1px solid #150f00;
+}
+
+.mail-reply {
+	padding: 1px 3px;
+	cursor: pointer;
+
+	&::before {
+		content: '  ';
+		white-space: pre;
+	}
+}
+
+.mail-reply.is-selected {
+	color: white;
+	background-color: #1a3fd6;
+
+	&::before {
+		content: '▶ ';
+	}
+}
+
+.mail-stamp {
+	position: absolute;
+	top: 40%;
+	left: 50%;
+	padding: 2px 6px;
+	font-size: 16px;
+	color: #3cb043;
+	white-space: nowrap;
+	background-color: #f4efe1;
+	border: 2px solid currentColor;
+	transform: translate(-50%, -50%) rotate(-8deg);
+	opacity: 0;
+	visibility: hidden;
+}
+
+.mail-stamp.is-wrong {
+	color: #fe0d0d;
 }
 
 .subtitle {

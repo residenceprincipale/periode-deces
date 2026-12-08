@@ -3,6 +3,7 @@ import Task from 'core/Task.js'
 import { BoxGeometry, Mesh, MeshBasicMaterial, Vector3 } from 'three/webgpu'
 import { CSS3DObject } from 'three/addons/renderers/CSS3DRenderer.js'
 import Graph from './activities/Graph'
+import Mail from './activities/Mail'
 
 // Native screen is 300×166 (2× the old 150×83 layout). Halve CSS3D scale to keep the same world size.
 const SCREEN_CSS3D_SCALE = 0.00525
@@ -30,15 +31,20 @@ export default class Computer extends Task {
 
 		this.tempPosition = new Vector3()
 
-		this._graphActivity = new Graph()
+		// Screen activities, same interface (see Graph.js). Main sets `mailUnlocked` each day.
+		this._activities = { graph: new Graph(), mail: new Mail() }
+		this._activity = this._activities.graph
+		this.mailUnlocked = false
 
-		this._graphActivity.on('end', () => {
-			const { reward, failed } = this._graphActivity.result
-			this._graphActivity.hide()
-			this._graphActivity.reset()
-			// Too far from the curve: the trade still pays a bit, but the manager notices
-			if (failed) this.fail(reward)
-			else this.complete(reward)
+		Object.values(this._activities).forEach((activity) => {
+			activity.on('end', () => {
+				const { reward, failed } = activity.result
+				activity.hide()
+				activity.reset()
+				// Done badly (graph far from the curve, wrong email reply): may still pay a bit, but the manager notices
+				if (failed) this.fail(reward)
+				else this.complete(reward)
+			})
 		})
 
 		this.sizes.on('resize', this.resize.bind(this))
@@ -84,25 +90,27 @@ export default class Computer extends Task {
 		document.documentElement.style.cursor = ''
 	}
 
+	/** Which app pops a notification: the graph, or (once unlocked) a coin flip with the mail */
 	onShow() {
-		//TODO: Show random task
-		this._graphActivity.showTask()
+		const useMail = this.mailUnlocked && Math.random() < 0.5
+		this._activity = useMail ? this._activities.mail : this._activities.graph
+		this._activity.showTask()
 	}
 
 	onPlay() {
 		document.documentElement.style.cursor = ''
-		this._graphActivity.playTask()
+		this._activity.playTask()
 	}
 
 	/** The notification flashes red ("opportunité manquée") then disappears */
 	onMiss() {
 		document.documentElement.style.cursor = ''
-		this._graphActivity.missTask()
+		this._activity.missTask()
 	}
 
 	/** Back to idle immediately: no notification, no activity on screen. */
 	onReset() {
-		this._graphActivity.reset()
+		Object.values(this._activities).forEach((activity) => activity.reset())
 		document.documentElement.style.cursor = ''
 	}
 
@@ -178,8 +186,8 @@ export default class Computer extends Task {
 	}
 
 	onUpdate(delta) {
-		if (this.isShowed) this._graphActivity.setUrgency(this.urgency)
-		this._graphActivity.update(delta)
+		if (this.isShowed) this._activity.setUrgency(this.urgency)
+		this._activity.update(delta)
 	}
 
 	_createDebug() {
@@ -190,6 +198,6 @@ export default class Computer extends Task {
 
 	resize() {
 		this.css3dRenderer.setSize(this.experience.sizes.width, this.experience.sizes.height)
-		this._graphActivity.resize()
+		Object.values(this._activities).forEach((activity) => activity.resize())
 	}
 }

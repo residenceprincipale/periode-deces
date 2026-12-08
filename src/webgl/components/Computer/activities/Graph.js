@@ -1,6 +1,7 @@
 import { gsap } from 'gsap'
 import EventEmitter from '@/webgl/core/EventEmitter'
 import gameSettings from '@/game-settings.json'
+import { UP_KEY, DOWN_KEY } from '@/webgl/utils/keyboardControls.js'
 
 const SETTINGS = gameSettings.tasks.computer
 const TARGET_POINTS = 12
@@ -162,12 +163,12 @@ export default class Graph extends EventEmitter {
 	// ─── Input ────────────────────────────────────────────────────────────────
 
 	_handleKeyDown = (event) => {
-		if (event.key === 'ArrowUp') this._steer = -1
-		else if (event.key === 'ArrowDown') this._steer = 1
+		if (event.key === UP_KEY) this._steer = -1
+		else if (event.key === DOWN_KEY) this._steer = 1
 	}
 
 	_handleKeyUp = (event) => {
-		if ((event.key === 'ArrowUp' && this._steer === -1) || (event.key === 'ArrowDown' && this._steer === 1)) {
+		if ((event.key === UP_KEY && this._steer === -1) || (event.key === DOWN_KEY && this._steer === 1)) {
 			this._steer = 0
 		}
 	}

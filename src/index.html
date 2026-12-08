@@ -96,8 +96,16 @@
 					<img src="./mail-notification.png" alt="" />
 				</div>
 
-				<div class="activity">
-					<canvas class="canvas"></canvas>
+				<!-- Placeholder CSS window until A-002 delivers the art. Filled by Mail.js from src/mails.js -->
+				<div class="activity mail-window">
+					<div class="mail-window__bar">GMAIL · Boîte de réception (1)</div>
+					<div class="mail-window__head">
+						<p><b>De :</b> <span class="mail-from"></span></p>
+						<p><b>Objet :</b> <span class="mail-subject"></span></p>
+					</div>
+					<p class="mail-body"></p>
+					<ul class="mail-replies"></ul>
+					<div class="mail-stamp"></div>
 				</div>
 			</div>
 		</div>
