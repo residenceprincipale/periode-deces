@@ -1,5 +1,5 @@
 import Experience from 'core/Experience.js'
-import { MathUtils, MeshBasicMaterial } from 'three/webgpu'
+import { MathUtils, MeshBasicMaterial, Vector3 } from 'three/webgpu'
 import Task from 'core/Task.js'
 import { gsap } from 'gsap'
 import gameSettings from '@/game-settings.json'
@@ -80,6 +80,10 @@ export default class Fan extends Task {
 			this._helixDirection = 1
 		}
 		this._targetRotation += angleDelta * this._helixDirection
+		this._lastCrankTime = performance.now()
+
+		// Cranking cools the server down: patience comes back (server heat = urgency)
+		this.addPatience((angleDelta / (Math.PI * 2)) * SETTINGS.coolingPerTurn)
 
 		if (this.progress >= 1) this.complete(this.score)
 	}
@@ -88,6 +92,17 @@ export default class Fan extends Task {
 	get progress() {
 		if (!this.isShowed) return 0
 		return Math.abs(this._targetRotation - this._startRotation) / (Math.PI * 2 * SETTINGS.turns)
+	}
+
+	/** Dragged the blades in the last few frames (Server shows air puffs) */
+	get isCranking() {
+		return this.isShowed && performance.now() - (this._lastCrankTime || 0) < 150
+	}
+
+	/** World position the air leaves from (the blades) */
+	get airOrigin() {
+		this._airOrigin ??= this.helix.getWorldPosition(new Vector3())
+		return this._airOrigin
 	}
 
 	_createListeners() {

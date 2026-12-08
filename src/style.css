@@ -549,11 +549,56 @@ body {
 	}
 }
 
+/* ── Server overheating (Server.js) ── */
+.heat-vignette {
+	position: fixed;
+	inset: 0;
+	z-index: 4;
+	background: radial-gradient(ellipse 40% 75% at 0% 45%, rgba(255, 42, 0, 0.6), rgba(255, 42, 0, 0) 75%);
+	opacity: 0;
+	pointer-events: none;
+}
+
+.server-temp {
+	position: fixed;
+	z-index: 6;
+	padding: 2px 8px;
+	font-family: VT323, monospace;
+	font-size: 24px;
+	white-space: nowrap;
+	color: #f4efe1;
+	background-color: #150f00;
+	pointer-events: none;
+	visibility: hidden;
+}
+
+.server-temp.is-visible {
+	visibility: visible;
+}
+
+.server-temp.is-hot {
+	color: #fe0d0d;
+	animation: shake 0.3s infinite steps(2);
+}
+
+.crash-flash {
+	position: fixed;
+	inset: 0;
+	z-index: 30;
+	background-color: #f4efe1;
+	pointer-events: none;
+	visibility: hidden;
+	opacity: 0;
+}
+
 /* ── Colleague nod prompt (Head.js) ── */
 .nod-prompt {
 	position: fixed;
 	bottom: 190px;
-	left: 50%;
+	left: 0;
+	right: 0;
+	width: fit-content;
+	margin: auto;
 	z-index: 10;
 	display: grid;
 	grid-template-columns: auto auto;
@@ -563,7 +608,6 @@ body {
 	font-size: 36px;
 	color: #f4efe1;
 	text-shadow: 3px 3px 0 #150f00;
-	transform: translateX(-50%);
 	pointer-events: none;
 	visibility: hidden;
 }
@@ -786,6 +830,34 @@ body {
 	background-color: #fcb637;
 	padding: 0 10px;
 	box-shadow: 3px 3px 0 #150f00;
+}
+
+/* Server crash: blue screen over the whole monitor (Server.crash) */
+.screen-error {
+	position: absolute;
+	inset: 0;
+	z-index: 3;
+	display: flex;
+	flex-direction: column;
+	justify-content: center;
+	gap: 4px;
+	padding: 0 24px;
+	font-family: VT323, monospace;
+	font-size: 14px;
+	line-height: 1.1;
+	color: white;
+	background-color: #1a3fd6;
+	pointer-events: none;
+	visibility: hidden;
+	opacity: 0;
+
+	p {
+		margin: 0;
+	}
+
+	.screen-error__face {
+		font-size: 40px;
+	}
 }
 
 /* Live clock covering the baked one on the taskbar (wallpaper.png, bottom-right) */

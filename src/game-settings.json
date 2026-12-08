@@ -37,7 +37,8 @@
 		"fan": {
 			"reward": 2,
 			"turns": 4,
-			"patienceMultiplier": 1.2
+			"patienceMultiplier": 1.2,
+			"coolingPerTurn": 2
 		},
 		"phone": {
 			"reward": 10,

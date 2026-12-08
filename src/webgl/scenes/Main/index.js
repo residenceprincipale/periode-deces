@@ -8,6 +8,7 @@ import Background from 'components/Background.js'
 import Phone from 'components/Phone.js'
 import Desk from 'components/Desk.js'
 import Head from 'components/Head.js'
+import Server from 'components/Server.js'
 import gsap from 'gsap'
 import { isContinueKey } from '@/webgl/utils/keyboardControls.js'
 import gameSettings from '@/game-settings.json'
@@ -76,6 +77,11 @@ export default class Main {
 		this.fan = new Fan()
 		this.scene.add(this.fan)
 		this.tasks.push(this.fan)
+
+		// Feedback only: heats up with the fan task, crashes when it's missed
+		this.server = new Server({ desk: this.desk, fan: this.fan })
+		this.scene.add(this.server)
+		this.fan.on('task:miss', () => this.server.crash())
 
 		this.wallFan = new WallFan()
 		this.scene.add(this.wallFan)
@@ -183,6 +189,7 @@ export default class Main {
 	_clearDesk() {
 		this._dayTimeline?.kill()
 		this._allTasks.forEach((task) => task.reset())
+		this.server.reset()
 		this.experience.subtitlesManager.reset()
 	}
 
@@ -337,6 +344,7 @@ export default class Main {
 		}
 
 		this._allTasks?.forEach((task) => task.update(delta))
+		this.server?.update(delta)
 		this._taskTimers?.update()
 		this.wallFan?.update?.()
 	}

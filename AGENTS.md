@@ -57,7 +57,7 @@ The game is a playable **prototype**, not a full game loop yet.
 | 3D scene (desk, office, props, posters, wall fan with wind shader) | ✅ done, baked textures |
 | Render pipeline (WebGPU, pixelation and posterize post-process, CSS3D overlay) | ✅ done |
 | Start menu → "JOUR 1" splash → random task loop | ✅ works |
-| Task: **Server fan**, drag the blades 4 turns | ✅ works; the server itself has no heat feedback (flat grey box) |
+| Task: **Server fan**, drag the blades 4 turns | ✅ works; cranking cools the server. `Server.js` shows heat (red tint, LEDs, smoke, left-edge vignette, °C label, alarm beep) and crashes (blue screen) on a miss. The model itself is still a grey box (A-001) |
 | Task: **Graph** (KP Invest trading) | ⚠️ works, scoring is fake |
 | Task: **Phone** client call with QTE | ✅ works (Space to talk, Z/E/R keycaps for the QTE; a failed QTE pays less) |
 | **Colleague** "fake listening" | ✅ from day 3: random story, Space to nod at "hein ?", rewinds on a miss, leaves vexed (fail) after too many |
@@ -113,11 +113,12 @@ src/
       Main/sources.json # assets to load
       Computer/, SingleCube.js  # sandboxes
     components/         # one file per desk object; each extends Component
-      Background.js, Desk.js (+ post-its/posters, + the server mesh `_NAS`), WallFan.js  # decor
+      Background.js, Desk.js (+ post-its/posters), WallFan.js  # decor
+      Server.js         # takes `_NAS` out of the desk model: heat feedback driven by the fan task, crash on miss
       Fan.js, Phone.js, Computer/index.js (+ activities/Graph.js, Mail.js, Call.js)       # tasks
       Head.js           # colleague "fake listening" focus task (stories in subtitles.js)
       Bubble.js         # CSS3D speech bubble attached to a 3D object
-    utils/              # keyboardControls (key constants), addObjectDebug, transformSettings, AudioManager (unused), AnimationController (unused), InputManager (fps debug cam only)
+    utils/              # keyboardControls (key constants), screen (worldToScreen, floatingText), sound (WebAudio beep/noise), addObjectDebug, transformSettings, AudioManager (unused), AnimationController (unused), InputManager (fps debug cam only)
 public/                 # models/*.glb (Draco), textures/, audio/, draco/
 docs/ART_PIPELINE.md    # how models/bakes are made and what names the code expects
 ```
@@ -197,6 +198,7 @@ Per-day values follow `start × factor^(day − 1)`, clamped to the `min`.
 | `tasks.<task>.reward` | K€ earned when completed |
 | `tasks.<task>.patienceMultiplier` | multiplies `patience` for that task (more than 1 = more forgiving) |
 | `tasks.fan.turns` | full crank turns needed to cool the server |
+| `tasks.fan.coolingPerTurn` | seconds of patience one crank turn gives back (the server's heat is the fan task's urgency, so cranking visibly cools it) |
 | `tasks.phone.rewardOnError` | K€ earned when the client QTE is failed (the call still ends) |
 | `tasks.computer.graphDuration` | seconds for the graph line to cross the screen |
 | `tasks.computer.graphSteer` | how fast ↑/↓ move the line (screen heights per second) |

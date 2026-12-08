@@ -205,15 +205,16 @@ Done when:
 Notes (shipped): stories, question tags and reactions are named exports in `src/subtitles.js` (`colleagueStories`, `colleagueQuestionTags`, `colleagueReactions`). He types through `SubtitlesManager.say()`, which keeps the channel busy, so clicking the ringing phone shows "Occupé…". The nod prompt is `.nod-prompt` in index.html. Satisfaction: complete = `tasks.head.satisfactionOnComplete`, vexed = `satisfaction.fail`.
 
 ### T-109 · Server overheating feedback (code side)
-Status: ready · Priority: P1 · Role: dev
+Status: done · Priority: P1 · Role: dev
 Files: src/webgl/components/Fan.js, Desk.js (server mesh `_NAS`), maybe a new `Server.js`
 Goal: make the joke readable. Players must understand that **the fan cools the server** and that the server is in trouble. Do it with code effects on the current mesh now; they keep working when A-001 delivers the new model.
 Done when:
-- [ ] the server is its own component (extract `_NAS` from `Desk`), with a `heat` value 0→1 tied to the fan task's patience timer
-- [ ] heat is visible: red tint pulsing faster as heat rises, a blinking LED, heat-shimmer or smoke sprites at high heat (TSL or simple sprites), plus an alarm beep near the end
-- [ ] cranking the fan sends visible air toward the server (small particles or wind lines), and heat drops while you crank
-- [ ] a miss = "server crash" moment: a screen flicker, the computer screen briefly showing an error, and a sound
-- [ ] the hand-crank fan's `BOUTON` light stays in sync with the server's state
+- [x] the server is its own component (extract `_NAS` from `Desk`), with a `heat` value 0→1 tied to the fan task's patience timer
+- [x] heat is visible: red tint pulsing faster as heat rises, a blinking LED, heat-shimmer or smoke sprites at high heat (TSL or simple sprites), plus an alarm beep near the end
+- [x] cranking the fan sends visible air toward the server (small particles or wind lines), and heat drops while you crank
+- [x] a miss = "server crash" moment: a screen flicker, the computer screen briefly showing an error, and a sound
+- [x] the hand-crank fan's `BOUTON` light stays in sync with the server's state
+Notes (shipped): `components/Server.js` (feedback only, not a Task) reads `fan.urgency` as heat. Cranking calls `fan.addPatience()` (`tasks.fan.coolingPerTurn`). The server is off-frame on narrow (4:3) windows, so the readable cues are screen-space: `.heat-vignette` (red left edge), `.server-temp` label clamped to the screen, and smoke that drifts sideways into view. Sounds are synthesized in `utils/sound.js` (no files). The crash blue screen (`.screen-error`) covers the monitor for ~2 s, even over a running graph: that's on purpose, it's the punishment. The `BOUTON` light blink already follows urgency = heat.
 
 ---
 

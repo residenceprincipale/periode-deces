@@ -34,6 +34,10 @@
 				<div class="hud-day">JOUR <span class="hud-day__value">1</span></div>
 			</div>
 		</div>
+		<!-- Server overheating feedback (Server.js) -->
+		<div class="heat-vignette"></div>
+		<div class="server-temp pixelated">SERVEUR <span class="server-temp__value">38°C</span></div>
+		<div class="crash-flash"></div>
 		<p class="subtitle"></p>
 		<!-- QTE keycaps are generated from QTE_KEYS by SubtitlesManager -->
 		<div class="qte pixelated"></div>
@@ -51,6 +55,12 @@
 
 		<div class="computer-screen-ui pixelated">
 			<div class="screen-clock">09:00</div>
+			<!-- Shown for a moment when the server crashes (fan task missed) -->
+			<div class="screen-error">
+				<p class="screen-error__face">:(</p>
+				<p>ERREUR 500</p>
+				<p>Le serveur a fait un burn-out.<br />Merci de rester productif.</p>
+			</div>
 			<div class="graph">
 				<div class="notification">
 					<img src="./graph-notification.png" alt="" />
