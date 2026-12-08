@@ -1,6 +1,6 @@
 import addObjectDebug from '@/webgl/utils/addObjectDebug'
 import Task from 'core/Task.js'
-import { BoxGeometry, Mesh, MeshBasicMaterial, Vector3 } from 'three/webgpu'
+import { BoxGeometry, Mesh, MeshBasicMaterial, Object3D, Vector3 } from 'three/webgpu'
 import { CSS3DObject } from 'three/addons/renderers/CSS3DRenderer.js'
 import Graph from './activities/Graph'
 import Mail from './activities/Mail'
@@ -176,9 +176,14 @@ export default class Computer extends Task {
 		return screenBounds
 	}
 
+	/** Where the HTML screen is glued in 3D. Invisible, except for a red marker cube in #debug. */
 	setScreenPoint() {
-		const screenPoint = new Mesh(new BoxGeometry(0.1, 0.1, 0.1), new MeshBasicMaterial({ color: 0xff0000 }))
+		const screenPoint = new Object3D()
 		screenPoint.position.set(0.06, 2.17, -0.47)
+
+		if (this.debug.active) {
+			screenPoint.add(new Mesh(new BoxGeometry(0.1, 0.1, 0.1), new MeshBasicMaterial({ color: 0xff0000 })))
+		}
 
 		this.scene.add(screenPoint)
 

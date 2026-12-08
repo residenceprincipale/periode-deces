@@ -261,7 +261,7 @@ Notes (shipped): `Computer.onShow()` picks the graph, or 50/50 graph/mail once `
 ## P3: Polish and tech debt
 
 ### T-301 · Remove the always-on red debug cube
-Status: ready · Priority: P3 · Role: dev
+Status: done · Priority: P3 · Role: dev
 `Computer.setScreenPoint()` adds a red `BoxGeometry` to the scene in production. Make it an `Object3D`, or make it visible only in `#debug`.
 
 ### T-302 · Clean up unused assets and code
