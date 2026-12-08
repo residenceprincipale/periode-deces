@@ -26,13 +26,20 @@
 		"fan": 1,
 		"computer": 2,
 		"head": 3,
-		"mail": 4
+		"mail": 4,
+		"ads": 3
 	},
 	"goal": {
 		"start": 25,
 		"factorPerDay": 1.3,
 		"degradeFromDeficit": 0.15,
 		"degradeFullDeficit": 0.6
+	},
+	"ads": {
+		"everySecondsStart": 8,
+		"everySecondsFactorPerDay": 0.85,
+		"everySecondsMin": 3,
+		"maxOpen": 3
 	},
 	"tasks": {
 		"fan": {
@@ -54,7 +61,8 @@
 			"patienceMultiplier": 1,
 			"graphDuration": 6,
 			"graphSteer": 0.8,
-			"failBelowAccuracy": 0.5
+			"failBelowAccuracy": 0.5,
+			"graphBoostFactor": 2.5
 		},
 		"head": {
 			"everySecondsStart": 30,

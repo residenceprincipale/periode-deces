@@ -33,6 +33,12 @@ export function colleagueInterval(day) {
 	return curve(everySecondsStart, everySecondsFactorPerDay, everySecondsMin, day)
 }
 
+/** seconds between two pop-up ads while the computer is in use */
+export function adsInterval(day) {
+	const { everySecondsStart, everySecondsFactorPerDay, everySecondsMin } = settings.ads
+	return curve(everySecondsStart, everySecondsFactorPerDay, everySecondsMin, day)
+}
+
 /** K€ to earn today, or the boss fires you at 18:00 */
 export function dailyGoal(day) {
 	const { start, factorPerDay } = settings.goal

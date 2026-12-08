@@ -5,7 +5,7 @@ import Task from 'core/Task.js'
 import Bubble from './Bubble'
 import gameSettings from '@/game-settings.json'
 
-import { isContinueKey } from '@/webgl/utils/keyboardControls.js'
+import { isTalkKey } from '@/webgl/utils/keyboardControls.js'
 import { floatingText } from '@/webgl/utils/screen.js'
 import { setCursor, clearCursor } from '@/webgl/utils/cursor.js'
 import { play } from '@/webgl/utils/sound.js'
@@ -104,7 +104,7 @@ export default class Phone extends Task {
 	}
 
 	_handleKeyDown = (event) => {
-		if (isContinueKey(event)) this.experience.subtitlesManager.next()
+		if (isTalkKey(event)) this.experience.subtitlesManager.next()
 	}
 
 	_handleDialogueFinish = ({ qteFailed } = {}) => {

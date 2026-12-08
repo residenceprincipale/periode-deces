@@ -142,6 +142,7 @@ export default class Main {
 				},
 			},
 			{ title: 'Phone', start: () => this.phone.show() },
+			{ title: 'Ad', start: () => this.computer.ads.open() },
 			{ title: 'Head', start: () => this.head.show() },
 			{ title: 'End day', start: () => this._phase === 'work' && this._endDay() },
 			{ title: 'Game over', start: () => this._gameOver() },
@@ -295,6 +296,7 @@ export default class Main {
 		this._updateClock(0)
 		this.hud.setDay(day)
 		this.computer.mailUnlocked = difficulty.isUnlocked('mail', day)
+		this.computer.ads.interval = difficulty.isUnlocked('ads', day) ? difficulty.adsInterval(day) : null
 		this._dayGoal = difficulty.dailyGoal(day)
 		this.hud.setGoal(0, this._dayGoal)
 		this.hud.setPace(0, 0)

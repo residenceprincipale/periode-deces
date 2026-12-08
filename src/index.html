@@ -68,18 +68,28 @@
 					<img src="./graph-notification.png" alt="" />
 				</div>
 
-				<div class="activity">
-					<img class="top" src="./graph-top.png" alt="" />
-					<canvas class="canvas"></canvas>
-					<div class="bottom">
-						<img src="./graph-bottom.png" alt="" />
-						<p class="number">1%</p>
+				<!-- Dark exchange window, drawn by Graph.js; random spot on the screen -->
+				<div class="activity trade-window">
+					<div class="trade-window__bar">
+						<span class="trade-logo">◆</span> KP INVEST
+						<span class="trade-pair">$PIGEON/USDT</span>
 					</div>
-
-					<div class="completed">
-						<img src="./completed.png" alt="" />
-						<img src="./benef-graph.png" alt="" />
+					<div class="trade-window__info">
+						<p class="trade-ticker">
+							<span class="trade-price">0,0000</span>
+							<span class="trade-change">+0,00 %</span>
+						</p>
+						<p class="trade-accuracy">Précision <span class="trade-accuracy__value">100 %</span></p>
 					</div>
+					<div class="trade-chart">
+						<canvas class="canvas"></canvas>
+						<span class="trade-status">ALIGNÉ ✓</span>
+					</div>
+					<p class="trade-help">
+						<kbd class="screen-key">↑↓</kbd> suivre la courbe
+						<span class="trade-help__boost"><kbd class="screen-key">→</kbd> accélérer</span>
+					</p>
+					<div class="trade-stamp screen-stamp"></div>
 				</div>
 			</div>
 
@@ -98,7 +108,7 @@
 					<img src="./mail-notification.png" alt="" />
 				</div>
 
-				<!-- Placeholder CSS window until A-002 delivers the art. Filled by Mail.js from src/mails.js -->
+				<!-- Placeholder CSS window until A-002 delivers the art. Filled by Mail.js from src/mails.js; random spot -->
 				<div class="activity mail-window">
 					<div class="mail-window__bar">GMAIL · Boîte de réception (1)</div>
 					<div class="mail-window__head">
@@ -107,9 +117,13 @@
 					</div>
 					<p class="mail-body"></p>
 					<ul class="mail-replies"></ul>
-					<div class="mail-stamp"></div>
+					<p class="mail-help"><kbd class="screen-key">↑↓</kbd> choisir <kbd class="screen-key">ENTRÉE</kbd> envoyer</p>
+					<div class="mail-stamp screen-stamp"></div>
 				</div>
 			</div>
+
+			<!-- Pop-up ads (Computer/Ads.js, content in src/ads.js): click ✕ or press Échap to close -->
+			<div class="ads"></div>
 		</div>
 
 		<div class="bubble">

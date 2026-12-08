@@ -22,7 +22,7 @@ It's a **short satirical web mini-game**, not a story game. The player is a new 
 
 - **Server cooling (the hand-crank fan).** The server next to the desk overheats because the cooling system is cheap, so you crank the fan by hand to ventilate it. That's the joke.
 - **Phone.** A client calls; you pitch them through dialogue and a key-sequence QTE.
-- **Computer.** A "KP Invest" trading alert where you follow the stock line, or (from day 4) an email where you pick the most corporate reply. Zoom is planned.
+- **Computer.** A "KP Invest" trading alert where you follow the market curve in a dark exchange window, or (from day 4) an email where you pick the most corporate reply. From day 3, pop-up ads cover the screen and must be closed. Zoom is planned.
 - **Colleague.** He pops his head over the cubicle wall and tells an endless, miserable story (holidays, crypto, CrossFit…); you fake-listen by pressing Space when he asks "hein ?". It blocks you while other tasks keep piling up.
 
 Completing tasks earns **K€**. The game runs in **endless days** ("JOUR 1, 2, 3…"). Each day spawns tasks faster, and you get less time to handle each one. Eventually you miss too many and get fired for *"manque d'assertivité"*. Your score is K€ earned and days survived.
@@ -58,10 +58,11 @@ The full game loop is playable: endless days, five desk tasks, a daily K€ goal
 | Render pipeline (WebGPU, pixelation and posterize post-process, CSS3D overlay) | ✅ done |
 | Start menu → "JOUR 1" splash → random task loop | ✅ works |
 | Task: **Server fan**, drag the blades 4 turns | ✅ works; cranking cools the server. `Server.js` shows heat (red tint, LEDs, smoke, left-edge vignette, °C label, alarm beep) and crashes (blue screen) on a miss. The model itself is still a grey box (A-001) |
-| Task: **Graph** (KP Invest trading) | ⚠️ works, scoring is fake |
+| Task: **Graph** (KP Invest trading) | ✅ dark exchange window drawn in code (`{crypto}/USDT`), random spot on the screen; the curve opens with a drop; live "ALIGNÉ / REMONTE" badge; hold → to fast-forward (no extra pay); reward = `reward × accuracy` |
 | Task: **Phone** client call with QTE | ✅ works (Space to talk, Z/E/R keycaps for the QTE; a failed QTE pays less) |
 | **Colleague** "fake listening" | ✅ from day 3: random story, Space to nod at "hein ?", rewinds on a miss, leaves vexed (fail) after too many |
-| Mail computer activity | ✅ from day 4, the computer shows the graph or a mail (pick the aligned reply). Zoom is still a stub (T-202, proposed) |
+| Mail computer activity | ✅ from day 4, the computer shows the graph or a mail (↑/↓ + Enter, keyboard only; random spot). Zoom is still a stub (T-202, proposed) |
+| Pop-up ads | ✅ from day 3, while the computer task is active: random ads (`src/ads.js`) pop at random spots; ✕ or Échap closes one, clicking the ad opens another |
 | Day cycle (clock 09:00 → 18:00 on the monitor, JOUR N panel), difficulty curve, missed tasks, daily K€ goal bar with pace marker | ✅ works (tuned in `src/game-settings.json`) |
 | Game over and restart | ✅ goal missed at 18:00 → boss rises from the left and fires you (`Boss.js`, lines in `bossLines`) → zoom-out over hundreds of identical cubicles (Space skips) → card with K€, goal vs earned, day, best score; Space restarts |
 | Sound | ✅ one system (`utils/sound.js`): phone ring/hang-up, typewriter blip, synthesized alarm/crash/ka-ching/fanfare; M mutes (saved). No music yet |
@@ -76,7 +77,7 @@ bun run dev          # vite on port 3000, root = src/
 - `http://localhost:3000/#debug` enables debug mode. It adds the three.js Inspector, a "Project" parameters panel, a **Save** button that writes tweaked values back into `*/settings.js` files (via a dev-only Vite middleware in `vite.config.js`), and an **Events** folder to trigger each task by hand.
 - `?scene=main` picks a scene (`src/webgl/scenes/config.js`). Only `main` (the game) exists; the old sandboxes were removed in T-302.
 - `window.experience` is exposed globally for console poking. Example: `experience.activeScene.phone.showTask()`.
-- Controls: **Space/Enter** = continue/confirm, **Z E R** = phone QTE (shown as keycaps, in shuffled order), **↑/↓** = graph and mail, **mouse drag** = fan, **click** = answer phone or open computer alert, **M** = mute.
+- Controls: **Space/Enter** = menus, **Space** = talk (phone) and nod (colleague), **Z E R** = phone QTE (shown as keycaps, in shuffled order), **↑/↓** = graph and mail, **→** (hold) = fast-forward the graph, **Enter** = send the mail, **Échap** or a click on ✕ = close an ad, **mouse drag** = fan, **click** = answer phone or open computer alert, **M** = mute.
 - `.claude/launch.json` has a `dev` config on port 3011, because port 3000 is often taken on the owner's machine.
 - Package manager: **bun** (only `bun.lock` is kept). No tests, no linter script. Prettier config: tabs, single quotes, no semicolons, 120 cols (`.prettierrc`).
 
@@ -116,7 +117,7 @@ src/
       Boss.js           # the N+1: recolored colleague head, rises from the left at game over
       OfficeGrid.js     # game-over reveal: instanced copies of the desk props on a grid (Main._playFiredCinematic)
       Server.js         # takes `_NAS` out of the desk model: heat feedback driven by the fan task, crash on miss
-      Fan.js, Phone.js, Computer/index.js (+ activities/Graph.js, Mail.js)       # tasks
+      Fan.js, Phone.js, Computer/index.js (+ activities/Graph.js, Mail.js, placement.js, Ads.js)       # tasks; placement.js = random window spot on the 300×166 screen
       Head.js           # colleague "fake listening" focus task (stories in subtitles.js)
       Bubble.js         # CSS3D speech bubble attached to a 3D object
     utils/              # keyboardControls (key constants), screen (worldToScreen, floatingText), text (pick, fillTemplate for `{placeholders}`), sound (THE audio system: file sounds via `play()`, synth beeps, master volume, mute), addObjectDebug, transformSettings, InputManager (fps debug cam only)
@@ -150,7 +151,7 @@ reset() from any state ──▶ idle, silently
 - Tweakable transforms and params go in a sibling `settings.js` (`export default {...}` with a `file` path). Register it with `debug.registerFile()` so the debug Save button persists it. See `Background.js` and `WallFan.js`.
 - Visual style: pixelated (`PIXEL_SIZE`, `POSTERIZE_LEVELS` in `Renderer.js`; uniforms, degraded by `Renderer.setDegradation()` when you fall behind the daily goal's pace). HTML overlays use the `.pixelated` class and `steps()` easing. Keep new UI consistent with this. Size overlays in px for a 1440×900 window and add `zoom: var(--ui-scale)` (or `scale:` if JS sets its left/top) so they follow the window size (`utils/uiScale.js`).
 - Player-facing text is French. Keys live in `utils/keyboardControls.js`. Never hardcode keys elsewhere. Match keys with `event.key` (the letter) so they work on both AZERTY and QWERTY.
-- Arrow keys: `UP_KEY` / `DOWN_KEY` in `utils/keyboardControls.js` (graph, mail).
+- Keys in `utils/keyboardControls.js`: `CONTINUE_KEYS` (menus), `TALK_KEY` (Space: dialogue and nods), `SEND_KEY` (Enter: mail), `CLOSE_KEY` (Escape: ads), `UP_KEY` / `DOWN_KEY` / `RIGHT_KEY` (graph, mail). Space and Enter are split on purpose, so you can answer a mail while someone talks to you.
 - **Gameplay numbers (timings, rewards, difficulty, daily goal) live only in `src/game-settings.json`** (created by T-100). Never hardcode them in a component, so the team can tweak and replay fast. Document new keys in the Tuning section (§8).
 - Commit style: gitmoji + short description (`✨ : add score`, `🐛 : …`, `♻️ : …`).
 
@@ -174,6 +175,7 @@ reset() from any state ──▶ idle, silently
 | add dialogue | `src/subtitles.js` (`next` for linear, `success`/`error` + QTE for branching, `where` to render into the bubble instead of subtitles) |
 | add a computer app | copy `components/Computer/activities/Mail.js` (same interface as Graph), add it to `Computer._activities`, markup in `index.html` `.computer-screen-ui` (native screen size 300×166 px) |
 | add an email | `src/mails.js` |
+| add a pop-up ad | `src/ads.js` |
 | show any player-facing text from code | resolve it with `createTextContext()` from `utils/text.js` (variants + `{placeholders}`, see docs/WRITING.md); one context per conversation |
 | change post-processing | `core/Renderer.js` (`_createPipeline`) |
 | change the game flow (start/day/game over) | `scenes/Main/index.js` + overlays in `index.html` |
@@ -195,7 +197,7 @@ Per-day values follow `start × factor^(day − 1)`, clamped to the `min`.
 | `spawn.intervalStart` / `intervalFactorPerDay` / `intervalMin` | seconds between two task spawns, shrinking each day |
 | `spawn.maxActiveStart` / `maxActiveEveryDays` / `maxActiveCap` | how many tasks may wait for you at once: starts at `maxActiveStart`, +1 every `maxActiveEveryDays` days, never above `maxActiveCap` |
 | `patience.start` / `factorPerDay` / `min` | seconds a task waits for you before it's **missed**, shrinking each day |
-| `unlocks.<task>` | first day the task can appear (`phone`, `fan`, `computer`, `head` = colleague, `mail`) |
+| `unlocks.<task>` | first day the task can appear (`phone`, `fan`, `computer`, `head` = colleague, `mail`, `ads` = pop-up ads) |
 | `goal.start` / `factorPerDay` | K€ to earn on day 1, multiplied each day (rounded). Miss it at 18:00 = fired |
 | `goal.degradeFromDeficit` / `degradeFullDeficit` | how far behind the pace (share of the goal, vs share of the day gone) before the picture starts degrading / is fully degraded |
 | `tasks.<task>.reward` | K€ earned when completed |
@@ -205,6 +207,9 @@ Per-day values follow `start × factor^(day − 1)`, clamped to the `min`.
 | `tasks.phone.rewardOnError` | K€ earned when the client QTE is failed (the call still ends) |
 | `tasks.computer.graphDuration` | seconds for the graph line to cross the screen |
 | `tasks.computer.graphSteer` | how fast ↑/↓ move the line (screen heights per second) |
+| `tasks.computer.graphBoostFactor` | speed multiplier while → is held (accuracy is per distance, so it neither helps nor hurts the score) |
+| `ads.everySecondsStart` / `everySecondsFactorPerDay` / `everySecondsMin` | seconds between pop-up ads while the computer task is active (randomized ±40 %), shrinking each day |
+| `ads.maxOpen` | most ads open at once |
 | `tasks.mail.reward` | K€ for the right email reply (a wrong one pays 0 and counts as a fail). Mail shares the computer's patience |
 | `tasks.computer.failBelowAccuracy` | accuracy (0–1) under which the trade counts as failed; the reward is always `reward × accuracy` |
 | `tasks.head.everySecondsStart` / `everySecondsFactorPerDay` / `everySecondsMin` | seconds between colleague visits, shrinking each day |

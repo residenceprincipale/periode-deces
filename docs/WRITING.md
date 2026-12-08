@@ -9,6 +9,7 @@ All player-facing text is **French**, ironic corporate jargon, short. Edit these
 | What the boss says when he fires you | `src/subtitles.js` | `bossLines` |
 | End-of-day "Évaluation de performance" | `src/subtitles.js` | `dayReviewLines` |
 | Emails (GMAIL) | `src/mails.js` | `default` |
+| Pop-up ads on the computer | `src/ads.js` | `default` (`title`, `text`, `cta`) |
 | Words for `{placeholders}` | `src/vocabulary.js` | `default` |
 
 ## Variants

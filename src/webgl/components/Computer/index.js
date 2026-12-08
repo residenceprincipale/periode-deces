@@ -4,6 +4,7 @@ import { BoxGeometry, Mesh, MeshBasicMaterial, Object3D, Vector3 } from 'three/w
 import { CSS3DObject } from 'three/addons/renderers/CSS3DRenderer.js'
 import Graph from './activities/Graph'
 import Mail from './activities/Mail'
+import Ads from './Ads'
 import { setCursor, clearCursor } from '@/webgl/utils/cursor.js'
 
 // Native screen is 300×166 (2× the old 150×83 layout). Halve CSS3D scale to keep the same world size.
@@ -36,6 +37,8 @@ export default class Computer extends Task {
 		this._activities = { graph: new Graph(), mail: new Mail() }
 		this._activity = this._activities.graph
 		this.mailUnlocked = false
+		// Pop-up ads while the computer is in use; Main sets `ads.interval` each day
+		this.ads = new Ads()
 
 		Object.values(this._activities).forEach((activity) => {
 			activity.on('end', () => {
@@ -96,6 +99,7 @@ export default class Computer extends Task {
 		const useMail = this.mailUnlocked && Math.random() < 0.5
 		this._activity = useMail ? this._activities.mail : this._activities.graph
 		this._activity.showTask()
+		this.ads.rearm()
 	}
 
 	onPlay() {
@@ -112,6 +116,7 @@ export default class Computer extends Task {
 	/** Back to idle immediately: no notification, no activity on screen. */
 	onReset() {
 		Object.values(this._activities).forEach((activity) => activity.reset())
+		this.ads.reset()
 		clearCursor(this)
 	}
 
@@ -194,6 +199,7 @@ export default class Computer extends Task {
 	onUpdate(delta) {
 		if (this.isShowed) this._activity.setUrgency(this.urgency)
 		this._activity.update(delta)
+		if (!this.isIdle) this.ads.update(delta)
 	}
 
 	_createDebug() {

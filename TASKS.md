@@ -64,10 +64,12 @@ Any line can be a list of alternatives plus `{placeholders}` (helper started in 
 Notes (shipped): `createTextContext()` in `utils/text.js`; words in `src/vocabulary.js`; writer guide in `docs/WRITING.md`. Phone, emails, colleague, boss and day review all resolve through it, and got a first round of variants. The graph's pair name uses `{crypto}` (G-3a).
 
 ### G-3 · Computer activities
-Status: ready · Role: dev
-- **G-3a graph ("cac-a-rentre") redo**: clean UI drawn in code (the % overflows on the left today); the curve always starts going down; live "on target" feedback when close to the grey line; **→** speeds the line up (harder, faster). Owner to say whether finishing faster pays more.
+Status: done · Role: dev
+- **G-3a graph ("cac-a-rentre") redo**: clean UI drawn in code (the % overflows on the left today); the curve always starts going down; live "on target" feedback when close to the grey line; **→** speeds the line up (harder, faster). Owner: finishing faster does **not** pay more; dark Binance-like look; windows at random spots, never full screen.
 - **G-3b mail keyboard only**: ↑/↓ + **Enter** to send (Space stays the colleague's nod key); remove click-to-send.
-- **G-3c annoyances**: ad/pop-up windows on the monitor that cover the activity and must be closed, more frequent each day (fake trading course, "PC infecté", Windows update, "Kévin vous a mentionné"). Owner to say: close with a click on ✕ or with a key.
+- **G-3c annoyances**: ad/pop-up windows on the monitor that cover the activity and must be closed, more frequent each day (fake trading course, "PC infecté", Windows update, "Kévin vous a mentionné"). Owner: close with a click on ✕ **or** Escape.
+
+Notes (shipped): `activities/Graph.js` rewritten (dark exchange window, `{crypto}/USDT` pair, fake price ticker, accuracy chip, "ALIGNÉ ✓ / ▲ REMONTE" badge and a yellow tolerance band, → boost = `tasks.computer.graphBoostFactor`; accuracy is now integrated over distance). `activities/placement.js` puts the notifications, graph and mail windows at random spots. Mail is keyboard only (Enter sends, even during a call: dialogue and nods are Space only now). `Computer/Ads.js` + `src/ads.js`: ads pop while the computer task is active, from day 3 (`unlocks.ads`, `ads.*` settings); clicking the ad body opens another one. The old graph PNGs (graph-top/bottom, completed, benef-graph) were removed. A-002 (mail art) can now restyle `.mail-window`, `.trade-window` and `.ad` freely.
 
 ### G-4 · Readability & feedback
 Status: ready · Role: dev
@@ -276,7 +278,7 @@ Status: done · Priority: P2 · Role: dev + content · Depends on: T-104
 Files: Computer/activities/Mail.js (empty), index.html `.mail`, Computer/index.js
 Goal: a notification opens a short email (boss, HR, client, a phishing scam). Pick one of 2–3 canned replies with ↑/↓ and Space. A wrong tone = `fail`. Content is pure jargon satire. Unlock day 4.
 Notes: needs A-002 for the screen art; placeholder CSS is fine until then.
-Notes (shipped): emails live in `src/mails.js` (`{ from, subject, body, replies: [{ text, correct? }] }`, one correct reply each). ↑/↓ + Space/Enter, or click a reply. The keyboard can't send while someone talks to you (`subtitlesManager.isBusy`: phone call or colleague), because Space is theirs; clicking still works. Wrong reply = `fail(0)`; right = `tasks.mail.reward`. The window is placeholder CSS (`.mail-window`); A-002 can replace it.
+Notes (shipped): emails live in `src/mails.js` (`{ from, subject, body, replies: [{ text, correct? }] }`, one correct reply each). ↑/↓ + Enter, keyboard only since G-3b (Space belongs to the phone and the colleague, so you can answer while they talk). Wrong reply = `fail(0)`; right = `tasks.mail.reward`. The window is placeholder CSS (`.mail-window`); A-002 can replace it.
 
 ### T-202 · Zoom call activity (ZOOM in the taskbar)
 Status: proposed · Priority: P2 · Role: dev

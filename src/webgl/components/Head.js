@@ -3,7 +3,7 @@ import { Vector3 } from 'three/webgpu'
 import Task from 'core/Task.js'
 import gameSettings from '@/game-settings.json'
 import { colleagueStories, colleagueQuestionTags, colleagueReactions } from '@/subtitles.js'
-import { isContinueKey } from '@/webgl/utils/keyboardControls.js'
+import { isTalkKey } from '@/webgl/utils/keyboardControls.js'
 import { floatingText } from '@/webgl/utils/screen.js'
 import { createTextContext, pick } from '@/webgl/utils/text.js'
 
@@ -164,7 +164,7 @@ export default class Head extends Task {
 	// ─── Input & UI ───────────────────────────────────────────────────────────
 
 	_handleKeyDown = (event) => {
-		if (event.repeat || !isContinueKey(event)) return
+		if (event.repeat || !isTalkKey(event)) return
 		if (this._step?.type === 'nod') this._nod()
 	}
 

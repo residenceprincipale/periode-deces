@@ -1,18 +1,18 @@
 import { gsap } from 'gsap'
 import EventEmitter from '@/webgl/core/EventEmitter'
-import Experience from '@/webgl/core/Experience'
 import gameSettings from '@/game-settings.json'
 import mails from '@/mails.js'
 import { createTextContext } from '@/webgl/utils/text.js'
-import { UP_KEY, DOWN_KEY, isContinueKey } from '@/webgl/utils/keyboardControls.js'
+import { UP_KEY, DOWN_KEY, SEND_KEY, matchesKey } from '@/webgl/utils/keyboardControls.js'
+import { placeRandomly } from './placement.js'
 
 const SETTINGS = gameSettings.tasks.mail
 const STAMP_DURATION = 1.2
 
 /**
  * "GMAIL" activity on the computer screen: read a short email, pick the politically correct reply.
- * ↑/↓ select, Space/Enter send, or click a reply. The keyboard can't send while someone is talking
- * to you (phone call, colleague): Space belongs to them. Clicking still works.
+ * Keyboard only: ↑/↓ select, Enter sends. Space stays with the phone and the colleague, so you can
+ * answer an email while someone talks to you.
  *
  * Same interface as Graph: showTask / setUrgency / missTask / playTask / update / hide / reset / resize,
  * emits 'end' once a reply is sent; read `this.result` then.
@@ -20,8 +20,6 @@ const STAMP_DURATION = 1.2
 export default class Mail extends EventEmitter {
 	constructor() {
 		super()
-		this._experience = new Experience()
-
 		this._element = document.body.querySelector('.mail')
 		this._notification = this._element.querySelector('.notification')
 		this._activity = this._element.querySelector('.activity')
@@ -39,6 +37,7 @@ export default class Mail extends EventEmitter {
 
 	showTask() {
 		this._clearMiss()
+		placeRandomly(this._notification)
 		this._notification.classList.add('is-visible')
 	}
 
@@ -78,15 +77,15 @@ export default class Mail extends EventEmitter {
 		this._bodyElement.textContent = this._mail.body
 
 		this._repliesElement.replaceChildren(
-			...this._mail.replies.map((reply, index) => {
+			...this._mail.replies.map((reply) => {
 				const item = document.createElement('li')
 				item.className = 'mail-reply'
 				item.textContent = reply.text
-				item.addEventListener('mouseenter', () => this._select(index))
-				item.addEventListener('click', () => this._send(index))
 				return item
 			}),
 		)
+		// Placed once filled: its height depends on the text
+		placeRandomly(this._activity)
 		this.isGameActive = true
 		this._select(0)
 		addEventListener('keydown', this._handleKeyDown)
@@ -129,7 +128,7 @@ export default class Mail extends EventEmitter {
 		if (!this.isGameActive) return
 		if (event.key === UP_KEY) this._select(this._selected - 1)
 		else if (event.key === DOWN_KEY) this._select(this._selected + 1)
-		else if (isContinueKey(event) && !event.repeat && !this._experience.subtitlesManager.isBusy) this._send(this._selected)
+		else if (matchesKey(event, SEND_KEY) && !event.repeat) this._send(this._selected)
 	}
 
 	hide() {
