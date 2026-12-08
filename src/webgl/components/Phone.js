@@ -121,12 +121,26 @@ export default class Phone extends Task {
 		this.experience.subtitlesManager.off('finish', this._handleDialogueFinish)
 	}
 
+	/** Rings faster and louder as the client loses patience */
+	onUpdate() {
+		if (!this.isShowed) return
+		this._shakeAnim.timeScale(1 + this.urgency * 2)
+		this.calling.volume = Math.min(1, 0.2 + this.urgency * 0.6)
+	}
+
+	/** The client hung up */
+	onMiss() {
+		this.onReset('showing')
+		this.closeCall.play().catch(() => {})
+	}
+
 	/** Back to idle immediately: no ringing, handset on its base, no dialogue. */
 	onReset(previousState) {
 		this._stopListening()
 		if (previousState === 'playing') this.experience.subtitlesManager.reset()
 
 		this._shakeAnim.pause()
+		this._shakeAnim.timeScale(1)
 		this._answerAnim.pause()
 		this._resetAnim.pause()
 		this._telModel.rotation.copy(this._baseTelValues.rotation)

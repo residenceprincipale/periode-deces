@@ -91,6 +91,12 @@ export default class Computer extends Task {
 		this._graphActivity.playTask()
 	}
 
+	/** The notification flashes red ("opportunité manquée") then disappears */
+	onMiss() {
+		document.documentElement.style.cursor = ''
+		this._graphActivity.missTask()
+	}
+
 	/** Back to idle immediately: no notification, no activity on screen. */
 	onReset() {
 		this._graphActivity.reset()
@@ -169,6 +175,7 @@ export default class Computer extends Task {
 	}
 
 	onUpdate() {
+		if (this.isShowed) this._graphActivity.setUrgency(this.urgency)
 		this._graphActivity.update()
 	}
 

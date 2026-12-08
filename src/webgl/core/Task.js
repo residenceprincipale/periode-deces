@@ -1,3 +1,4 @@
+import { Box3, Vector3 } from 'three/webgpu'
 import Component from 'core/Component.js'
 import Experience from 'core/Experience.js'
 
@@ -37,6 +38,15 @@ export default class Task extends Component {
 
 	get isPlaying() {
 		return this.state === 'playing'
+	}
+
+	/** World point just above the task's 3D object, for HTML overlays (timer bar, floating text). */
+	get anchor() {
+		if (!this._anchor) {
+			const box = new Box3().setFromObject(this)
+			this._anchor = new Vector3((box.min.x + box.max.x) / 2, box.max.y + 0.05, (box.min.z + box.max.z) / 2)
+		}
+		return this._anchor
 	}
 
 	/** 0 = just appeared … 1 = about to be missed. Always 0 when not waiting for the player. */

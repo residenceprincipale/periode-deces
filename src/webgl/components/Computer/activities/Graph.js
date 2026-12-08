@@ -55,7 +55,25 @@ export default class Graph extends EventEmitter {
 	}
 
 	showTask() {
+		this._clearMiss()
 		this._notification.classList.add('is-visible')
+	}
+
+	/** 0 → 1 while the notification waits; wiggles when time is almost up */
+	setUrgency(urgency) {
+		this._notification.classList.toggle('is-urgent', urgency > 0.6)
+	}
+
+	missTask() {
+		this._notification.classList.remove('is-urgent')
+		this._notification.classList.add('is-missed')
+		this._missCall = gsap.delayedCall(0.8, () => this.reset())
+	}
+
+	_clearMiss() {
+		this._missCall?.kill()
+		this._missCall = null
+		this._notification.classList.remove('is-missed', 'is-urgent')
 	}
 
 	playTask(side) {
@@ -104,6 +122,7 @@ export default class Graph extends EventEmitter {
 		removeEventListener('keyup', this._handleKeyUp)
 
 		gsap.killTweensOf(this._completedElement)
+		this._clearMiss()
 		this._notification.classList.remove('is-visible')
 		this._activity.classList.remove('is-visible')
 		gsap.set(this._completedElement, { autoAlpha: 0 })

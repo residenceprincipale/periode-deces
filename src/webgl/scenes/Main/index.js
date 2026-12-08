@@ -11,6 +11,9 @@ import Head from 'components/Head.js'
 import gsap from 'gsap'
 import { isContinueKey } from '@/webgl/utils/keyboardControls.js'
 import gameSettings from '@/game-settings.json'
+import TaskTimers from 'components/TaskTimers.js'
+import { floatingText } from 'utils/screen.js'
+import * as difficulty from './difficulty.js'
 
 export default class Main {
 	constructor() {
@@ -20,6 +23,9 @@ export default class Main {
 
 		this.tasks = []
 		this.focusTasks = []
+		this._day = 1
+		this._isSpawning = false
+		this._spawnTimer = 0
 		this._isGameStarted = false
 		this._isGameOver = false
 
@@ -106,6 +112,10 @@ export default class Main {
 
 		/** every Task (spawnable + focus), for update/reset/score */
 		this._allTasks = [...this.tasks, ...this.focusTasks]
+		this._taskTimers = new TaskTimers(this.tasks)
+		this._allTasks.forEach((task) => {
+			task.on('task:miss', () => floatingText(task.anchor, 'Raté !', 'loss'))
+		})
 
 		if (this.experience.debug.active) this._setDebugEvents()
 	}
@@ -121,19 +131,33 @@ export default class Main {
 		])
 	}
 
-	_randomTasks(timeout = gameSettings.spawn.intervalStart * 1000) {
-		this._stopSpawning()
-		this._spawnInterval = setInterval(() => {
-			const randomIndex = Math.floor(Math.random() * this.tasks.length)
-			const randomTask = this.tasks[randomIndex]
+	_startSpawning() {
+		this._isSpawning = true
+		this._spawnTimer = gameSettings.spawn.firstDelay
+	}
 
-			randomTask.show()
-		}, timeout)
+	/** Show one random idle, unlocked task, if the desk isn't already full. */
+	_trySpawn() {
+		const active = this.tasks.filter((task) => !task.isIdle).length
+		if (active >= difficulty.maxActive(this._day)) return false
+
+		const candidates = this.tasks.filter((task) => task.isIdle && difficulty.isUnlocked(task.taskId, this._day))
+		if (!candidates.length) return false
+
+		const task = candidates[Math.floor(Math.random() * candidates.length)]
+		return task.show({ patience: difficulty.patience(this._day, task.taskId) })
+	}
+
+	_updateSpawner(delta) {
+		if (!this._isSpawning) return
+		this._spawnTimer -= delta
+		if (this._spawnTimer > 0) return
+		// Desk full or nothing available: try again shortly
+		this._spawnTimer = this._trySpawn() ? difficulty.spawnInterval(this._day) : 0.5
 	}
 
 	_stopSpawning() {
-		clearInterval(this._spawnInterval)
-		this._spawnInterval = null
+		this._isSpawning = false
 	}
 
 	_randomFocusTasks = (timeout = gameSettings.tasks.head.everySecondsStart * 1000) => {
@@ -180,7 +204,7 @@ export default class Main {
 				duration: 0.25,
 				ease: 'sine.inOut',
 				onComplete: () => {
-					this._randomTasks()
+					this._startSpawning()
 					// this._randomFocusTasks()
 				},
 			},
@@ -212,7 +236,9 @@ export default class Main {
 	update() {
 		// Frame time in seconds, clamped so a background tab doesn't skip whole timers at once
 		const delta = Math.min(this.experience.time.delta / 1000, 0.25)
+		this._updateSpawner(delta)
 		this._allTasks?.forEach((task) => task.update(delta))
+		this._taskTimers?.update()
 		this.wallFan?.update?.()
 	}
 }

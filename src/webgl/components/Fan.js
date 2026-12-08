@@ -134,6 +134,9 @@ export default class Fan extends Task {
 	}
 
 	onUpdate() {
+		// Warning light blinks faster as the server heats up
+		if (this.isShowed) this.showTaskTl?.timeScale(1 + this.urgency * 3)
+
 		this.helix.rotation.x = MathUtils.lerp(this.helix.rotation.x, -this._targetRotation, 0.01 * this.experience.time.delta)
 	}
 

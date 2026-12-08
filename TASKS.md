@@ -132,13 +132,14 @@ Done when:
 - [x] AGENTS.md §5 updated
 
 ### T-103 · Patience timers and missed tasks
-Status: ready · Priority: P1 · Role: dev · Depends on: T-104
+Status: done · Priority: P1 · Role: dev · Depends on: T-104
 Files: core/Task.js, each task component
 Goal: ignoring a task must cost something. While a task is showing, its urgency is visible and grows: faster blinking or ringing, plus a small timer ring or bar near the object. When time runs out, the task **misses** with feedback. The phone stops and a "bip bip" hang-up plays. The server hits a "crash" flash (T-109). The graph notification turns red ("opportunité manquée").
 Done when:
-- [ ] each task has a patience duration from `game-settings.json` → `patience`
-- [ ] urgency feedback grows over the timer (sound and/or visual)
-- [ ] a miss emits `task:miss` with clear feedback, then the task returns to idle
+- [x] each task has a patience duration from `game-settings.json` → `patience`
+- [x] urgency feedback grows over the timer (pixel timer bar above each waiting task, phone rings faster and louder, fan light blinks faster, computer notification shakes)
+- [x] a miss emits `task:miss` with clear feedback ("Raté !" floating text, phone hang-up sound, red notification), then the task returns to idle
+Notes: spawner now runs on game time (`Main._updateSpawner`) with `scenes/Main/difficulty.js`; `utils/screen.js` has `worldToScreen()` and `floatingText()` for overlays.
 
 ### T-108 · "Satisfaction du N+1" meter (lose condition)
 Status: ready · Priority: P1 · Role: dev · Depends on: T-103
