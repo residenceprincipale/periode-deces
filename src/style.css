@@ -588,40 +588,6 @@ body {
 	transform: translateY(0);
 }
 
-.next {
-	zoom: var(--ui-scale);
-	position: fixed;
-	bottom: 36px;
-	left: 0;
-	right: 0;
-	width: fit-content;
-	margin: auto;
-	z-index: 10;
-	display: flex;
-	align-items: center;
-	gap: 12px;
-	font-size: 32px;
-	color: #f4efe1;
-	text-shadow: 3px 3px 0 #150f00;
-	pointer-events: none;
-	visibility: hidden;
-	opacity: 0.55;
-
-	&.is-visible {
-		visibility: visible;
-	}
-
-	/* Line fully typed: the game waits for you */
-	&.is-waiting {
-		opacity: 1;
-		animation: pulse 0.6s infinite steps(1);
-
-		.next__label {
-			color: #fcb637;
-		}
-	}
-}
-
 .hide-element {
 	img {
 		transition: 0.5s ease-in-out;

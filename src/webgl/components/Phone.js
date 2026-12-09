@@ -5,14 +5,13 @@ import Task from 'core/Task.js'
 import Bubble from './Bubble'
 import gameSettings from '@/game-settings.json'
 
-import { isTalkKey } from '@/webgl/utils/keyboardControls.js'
 import { floatingText } from '@/webgl/utils/screen.js'
 import { setCursor, clearCursor } from '@/webgl/utils/cursor.js'
 import { play } from '@/webgl/utils/sound.js'
 
 const SETTINGS = gameSettings.tasks.phone
 
-// A client calls: click the ringing phone, then talk (Space) and pass the QTE.
+// A client calls: click the ringing phone, then the call plays on its own; pass the QTE to convince the client.
 export default class Phone extends Task {
 	constructor() {
 		super('phone')
@@ -98,13 +97,11 @@ export default class Phone extends Task {
 		this._answerAnim.play(0)
 		this._bubble.display()
 
-		addEventListener('keydown', this._handleKeyDown)
 		this.experience.subtitlesManager.on('finish', this._handleDialogueFinish)
-		this.experience.subtitlesManager.playSubtitle('client')
-	}
-
-	_handleKeyDown = (event) => {
-		if (isTalkKey(event)) this.experience.subtitlesManager.next()
+		this.experience.subtitlesManager.playSubtitle('client', {
+			lineHold: SETTINGS.lineHold,
+			charDelay: SETTINGS.charDelay,
+		})
 	}
 
 	_handleDialogueFinish = ({ qteFailed } = {}) => {
@@ -117,7 +114,6 @@ export default class Phone extends Task {
 	}
 
 	_stopListening() {
-		removeEventListener('keydown', this._handleKeyDown)
 		this.experience.subtitlesManager.off('finish', this._handleDialogueFinish)
 	}
 

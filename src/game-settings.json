@@ -54,7 +54,9 @@
 		"phone": {
 			"reward": 10,
 			"rewardOnError": 2,
-			"patienceMultiplier": 1
+			"patienceMultiplier": 1,
+			"lineHold": 1,
+			"charDelay": 0.03
 		},
 		"computer": {
 			"reward": 10,

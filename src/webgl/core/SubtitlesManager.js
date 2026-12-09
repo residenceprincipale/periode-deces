@@ -6,19 +6,16 @@ import { QTE_KEYS, MUTE_KEY, createKeycap, isCharacterKey, matchesKey } from '@/
 import { play } from '@/webgl/utils/sound.js'
 import { createTextContext } from '@/webgl/utils/text.js'
 
-const NEXT_LABELS = { skip: 'Passer', continue: 'Continuer', end: 'Raccrocher' }
-
 /**
  * Single global dialogue channel: typewriter subtitles + key-sequence QTE.
- * Emits 'finish' with [{ qteFailed }] when a dialogue reaches a line with no `next`.
+ * A dialogue (playSubtitle) plays on its own: each typed line stays `lineHold` seconds, then the next one.
+ * Emits 'finish' with [{ qteFailed }] once the last line (no `next`, no QTE) has been held.
  */
 export class SubtitlesManager extends EventEmitter {
 	constructor() {
 		super()
 		this._subtitleElement = document.querySelector('.subtitle')
 		this._qteElement = document.querySelector('.qte')
-		this._nextElement = document.querySelector('.next')
-		this._nextLabelElement = this._nextElement.querySelector('.next__label')
 		this._experience = new Experience()
 
 		this._qteKeycaps = QTE_KEYS.map((key) => createKeycap(key, { key }))
@@ -33,7 +30,13 @@ export class SubtitlesManager extends EventEmitter {
 		return this._isActive
 	}
 
-	playSubtitle(key) {
+	/**
+	 * Start a dialogue (or go on to its line `key`). It advances by itself; only QTEs need the player.
+	 * @param {string} key in subtitles.js
+	 * @param {{ lineHold?: number, charDelay?: number }} options seconds a typed line stays / per character,
+	 * for the whole dialogue (only read on its first line)
+	 */
+	playSubtitle(key, { lineHold = 1.5, charDelay = 0.05 } = {}) {
 		const subtitle = subtitles[key]
 		if (!subtitle) throw new Error(`subtitle key "${key}" doesn't exist`)
 
@@ -41,13 +44,18 @@ export class SubtitlesManager extends EventEmitter {
 		if (!this._isActive) {
 			this._isActive = true
 			this._qteFailed = false
+			this._timing = { lineHold, charDelay }
 			// Variants + {placeholders}: one {client}, {crypto}… for the whole dialogue
 			this._resolveText = createTextContext()
 		}
 
 		this._currentSubtitle = subtitle
-		this._typeLine(this._resolveText(subtitle.text), subtitle.where || this._subtitleElement, () => this._onLineTyped())
-		this._showNext('skip')
+		this._typeLine(
+			this._resolveText(subtitle.text),
+			subtitle.where || this._subtitleElement,
+			() => this._onLineTyped(),
+			this._timing.charDelay,
+		)
 	}
 
 	/**
@@ -66,7 +74,7 @@ export class SubtitlesManager extends EventEmitter {
 	_typeLine(text, element, onTyped, charDelay = 0.05) {
 		this._textElement = element
 		this._textElement.innerText = ''
-		this._showNext(null)
+		this._advanceCall?.kill()
 
 		const spanElements = text.split('').map((char) => {
 			const span = document.createElement('span')
@@ -94,36 +102,16 @@ export class SubtitlesManager extends EventEmitter {
 	}
 
 	_onLineTyped() {
-		if (this._currentSubtitle.success) {
-			this.playQte()
-		} else {
-			this._showNext(this._currentSubtitle.next ? 'continue' : 'end')
-		}
+		if (this._currentSubtitle.success) this.playQte()
+		else this._advanceCall = gsap.delayedCall(this._timing.lineHold, this._advance)
 	}
 
-	/**
-	 * The Space prompt under the subtitles: 'skip' (dim, line still typing), 'continue' / 'end' (pulsing), null = hidden.
-	 * Only for dialogues driven by Space (playSubtitle), not the colleague's say().
-	 */
-	_showNext(mode) {
-		this._nextElement.classList.toggle('is-visible', !!mode)
-		this._nextElement.classList.toggle('is-waiting', mode === 'continue' || mode === 'end')
-		if (mode) this._nextLabelElement.textContent = NEXT_LABELS[mode]
-	}
-
-	next() {
-		if (!this._isActive || this.blockSubtitle || !this.tl || !this._currentSubtitle) return
-
-		// Still typing: show the whole line at once
-		if (this.tl.progress() < 1) {
-			this.tl.progress(1, true)
-			this._onLineTyped()
-			return
-		}
+	/** Line read: the next one, or the end of the dialogue */
+	_advance = () => {
+		if (!this._isActive || !this._currentSubtitle) return
 
 		if (this._currentSubtitle.next) {
 			this.playSubtitle(this._currentSubtitle.next)
-			this._playTypeSound()
 			return
 		}
 
@@ -133,9 +121,7 @@ export class SubtitlesManager extends EventEmitter {
 	}
 
 	playQte() {
-		this._showNext(null)
 		this._qteElement.style.opacity = '1'
-		this.blockSubtitle = true
 
 		const keycaps = [...this._qteKeycaps].sort(() => Math.random() - 0.5)
 		keycaps.forEach((keycap) => {
@@ -177,17 +163,17 @@ export class SubtitlesManager extends EventEmitter {
 		if (this._qteHandler) removeEventListener('keydown', this._qteHandler)
 		this._qteHandler = null
 		this._qteElement.style.opacity = '0'
-		this.blockSubtitle = false
 	}
 
 	/** Stop any dialogue immediately and clear the UI. Does not emit 'finish'. */
 	reset() {
 		this.tl?.kill()
 		this.tl = null
+		this._advanceCall?.kill()
+		this._advanceCall = null
 		this._endQte()
 		this._subtitleElement.innerText = ''
 		if (this._textElement) this._textElement.innerText = ''
-		this._showNext(null)
 		this._currentSubtitle = null
 		this._isActive = false
 	}

@@ -4,7 +4,7 @@
 /** Menus, day panel, game over */
 export const CONTINUE_KEYS = [' ', 'Enter']
 export const CONTINUE_LABEL = 'ESPACE'
-/** Dialogue (phone) and nodding at the colleague: Space only, so Enter stays free for the mail */
+/** Nodding at the colleague: Space only, so Enter stays free for the mail */
 export const TALK_KEY = ' '
 /** Send the selected mail reply */
 export const SEND_KEY = 'Enter'

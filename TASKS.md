@@ -85,6 +85,37 @@ Code now: tally-mark post-it of days on the cork board, coffee cups and post-its
 
 Dropped: the phone cord swing.
 
+## Feedback round 3 (owner, 2026-12-10): work in this order
+
+### G-6 · Phone call plays on its own
+Status: done · Priority: P1 · Role: dev
+Files: src/webgl/core/SubtitlesManager.js, src/webgl/components/Phone.js, src/game-settings.json, src/index.html, src/style.css
+Goal: the owner doesn't want to press Space to move the client call forward. Lines advance by themselves after a short read time; only the Z/E/R QTE remains.
+Done when:
+- [x] a call goes from the first line to the hang-up with no key press except the QTE
+- [x] read time after each line is tunable (`tasks.phone.lineHold`, `tasks.phone.charDelay`)
+- [x] no "ESPACE Passer / Continuer / Raccrocher" prompt anymore; Space does nothing during a call
+Notes (shipped): `SubtitlesManager.playSubtitle(key, { lineHold, charDelay })` holds each typed line, then `_advance()`s (gsap `delayedCall`, killed by `reset()`). The `.next` prompt and `next()` are gone. A full call takes about 15 s.
+
+### G-7 · Fan arrow: reversed, and inside the 3D scene
+Status: ready · Priority: P1 · Role: dev
+Files: src/webgl/components/Fan.js, src/index.html, src/style.css
+Goal: the spinning arrow around the fan turns the other way, and lives in the 3D scene (a mesh around the blades, pixelated and posterized like the rest) instead of an HTML overlay on top of it.
+Done when:
+- [ ] the arrow spins the opposite way to before (counter-clockwise on screen)
+- [ ] it's a mesh in the blades' plane: same pixel look as the desk, hidden by objects in front of it
+- [ ] it keeps the old behaviours: only while the server needs cooling, dimmed while you crank, red when urgent, turns left (×4…) shown
+- [ ] the `.fan-hint` HTML/CSS is gone
+
+### G-8 · The colleague is a short distraction
+Status: ready · Priority: P1 · Role: dev + content
+Files: src/subtitles.js, src/game-settings.json, src/webgl/components/Head.js
+Goal: his visits ruin the game because he talks too long. A visit should be a few seconds: two or three short lines, one "hein ?", then he leaves.
+Done when:
+- [ ] a visit lasts about 5–8 s when you nod on time
+- [ ] one nod per visit; missing it makes him leave vexed (no rewinding through the story)
+- [ ] more, shorter stories, so the visits don't repeat
+
 ## P0: Bugs that break the game
 
 ### T-001 · Phone call QTE softlocks: switch prompts to keyboard keys

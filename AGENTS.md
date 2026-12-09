@@ -21,7 +21,7 @@ If someone asks "what can I do?", list the `ready` tasks matching their role, hi
 It's a **short satirical web mini-game**, not a story game. The player is a new hire at a fake startup/trading firm, **KP Investment**, stuck at a cluttered desk rendered in low-res, pixelated 3D. Desk objects demand attention at random:
 
 - **Server cooling (the hand-crank fan).** The server next to the desk overheats because the cooling system is cheap, so you crank the fan by hand to ventilate it. That's the joke.
-- **Phone.** A client calls; you pitch them through dialogue and a key-sequence QTE.
+- **Phone.** A client calls; the call plays on its own and you pitch them through a key-sequence QTE.
 - **Computer.** A "KP Invest" trading alert where you follow the market curve in a dark exchange window, or (from day 4) an email where you pick the most corporate reply. From day 3, pop-up ads cover the screen and must be closed. Zoom is planned.
 - **Colleague.** He pops his head over the cubicle wall and tells an endless, miserable story (holidays, crypto, CrossFit…); you fake-listen by pressing Space when he asks "hein ?". It blocks you while other tasks keep piling up.
 
@@ -59,7 +59,7 @@ The full game loop is playable: endless days, five desk tasks, a daily K€ goal
 | Start menu → "JOUR 1" splash → random task loop | ✅ works |
 | Task: **Server fan**, drag the blades 4 turns | ✅ works; a spinning arrow with the turns left circles the fan, the grab zone is wider than the blades, any drag direction cranks; cranking cools the server. `Server.js` shows heat (red tint, LEDs, smoke, left-edge vignette, °C label, alarm beep) and crashes (blue screen) on a miss. The model itself is still a grey box (A-001) |
 | Task: **Graph** (KP Invest trading) | ✅ dark exchange window drawn in code (`{crypto}/USDT`), random spot on the screen; the curve opens with a drop; live "ALIGNÉ / REMONTE" badge; hold → to fast-forward (no extra pay); reward = `reward × accuracy` |
-| Task: **Phone** client call with QTE | ✅ works (Space to talk, Z/E/R keycaps for the QTE; a failed QTE pays less) |
+| Task: **Phone** client call with QTE | ✅ works (the call advances on its own, Z/E/R keycaps for the QTE; a failed QTE pays less) |
 | **Colleague** "fake listening" | ✅ from day 3: random story, Space to nod at "hein ?", rewinds on a miss, leaves vexed (fail) after too many |
 | Mail computer activity | ✅ from day 4, the computer shows the graph or a mail (↑/↓ + Enter, keyboard only; random spot). Zoom is still a stub (T-202, proposed) |
 | Pop-up ads | ✅ from day 3, while the computer task is active: random ads (`src/ads.js`) pop at random spots; ✕ or Échap closes one, clicking the ad opens another |
@@ -77,7 +77,7 @@ bun run dev          # vite on port 3000, root = src/
 - `http://localhost:3000/#debug` enables debug mode. It adds the three.js Inspector, a "Project" parameters panel, a **Save** button that writes tweaked values back into `*/settings.js` files (via a dev-only Vite middleware in `vite.config.js`), and an **Events** folder to trigger each task by hand. Clicking in the panel hands the keyboard straight back to the game (`Debug._keepKeyboardForTheGame`); typing in its text/number fields never reaches the game.
 - `?scene=main` picks a scene (`src/webgl/scenes/config.js`). Only `main` (the game) exists; the old sandboxes were removed in T-302.
 - `window.experience` is exposed globally for console poking. Example: `experience.activeScene.phone.showTask()`.
-- Controls: **Space/Enter** = menus, **Space** = talk (phone; a centered "ESPACE Passer / Continuer / Raccrocher" prompt shows when) and nod (colleague), **Z E R** = phone QTE (shown as keycaps, in shuffled order), **↑/↓** = graph and mail, **→** (hold) = fast-forward the graph, **Enter** = send the mail, **Échap** or a click on ✕ = close an ad, **mouse drag** = fan, **click** = answer phone or open computer alert, **M** = mute.
+- Controls: **Space/Enter** = menus, **Space** = nod (colleague; the phone call advances on its own), **Z E R** = phone QTE (shown as keycaps, in shuffled order), **↑/↓** = graph and mail, **→** (hold) = fast-forward the graph, **Enter** = send the mail, **Échap** or a click on ✕ = close an ad, **mouse drag** = fan, **click** = answer phone or open computer alert, **M** = mute.
 - `.claude/launch.json` has a `dev` config on port 3011, because port 3000 is often taken on the owner's machine.
 - Package manager: **bun** (only `bun.lock` is kept). No tests, no linter script. Prettier config: tabs, single quotes, no semicolons, 120 cols (`.prettierrc`).
 
@@ -105,7 +105,7 @@ src/
       Component.js      # base class = THREE.Object3D + namespaced event emitter (on/off/trigger). All scene objects extend it
       EventEmitter.js   # same emitter without Object3D (used by Graph, SubtitlesManager, Time, Sizes)
       InteractionManager.js  # raycaster: register meshes, get 'click' | 'mouseenter' | 'mouseleave' | 'mousedown' | 'drag' events dispatched on them
-      SubtitlesManager.js    # typewriter subtitles + QTE; emits 'finish'
+      SubtitlesManager.js    # typewriter subtitles that advance on their own + QTE; emits 'finish'
       Resources.js      # loads a sources.json list (gltf/texture/audio) → resources.items[name], emits 'ready'. Extra keys in a source (colorSpace, flipY…) are Object.assign'ed onto the loaded object
       SceneManager.js   # picks scene class from ?scene=
       Debug.js, Sizes.js, Time.js
@@ -151,7 +151,7 @@ reset() from any state ──▶ idle, silently
 - Tweakable transforms and params go in a sibling `settings.js` (`export default {...}` with a `file` path). Register it with `debug.registerFile()` so the debug Save button persists it. See `Background.js` and `WallFan.js`.
 - Visual style: pixelated (`PIXEL_SIZE`, `POSTERIZE_LEVELS` in `Renderer.js`; uniforms, degraded by `Renderer.setDegradation()` when you fall behind the daily goal's pace). HTML overlays use the `.pixelated` class and `steps()` easing. Keep new UI consistent with this. Size overlays in px for a 1440×900 window and add `zoom: var(--ui-scale)` (or `scale:` if JS sets its left/top) so they follow the window size (`utils/uiScale.js`).
 - Player-facing text is French. Keys live in `utils/keyboardControls.js`. Never hardcode keys elsewhere. Match keys with `event.key` (the letter) so they work on both AZERTY and QWERTY.
-- Keys in `utils/keyboardControls.js`: `CONTINUE_KEYS` (menus), `TALK_KEY` (Space: dialogue and nods), `SEND_KEY` (Enter: mail), `CLOSE_KEY` (Escape: ads), `UP_KEY` / `DOWN_KEY` / `RIGHT_KEY` (graph, mail). Space and Enter are split on purpose, so you can answer a mail while someone talks to you.
+- Keys in `utils/keyboardControls.js`: `CONTINUE_KEYS` (menus), `TALK_KEY` (Space: colleague nods), `SEND_KEY` (Enter: mail), `CLOSE_KEY` (Escape: ads), `UP_KEY` / `DOWN_KEY` / `RIGHT_KEY` (graph, mail). Space and Enter are split on purpose, so you can answer a mail while someone talks to you.
 - **Gameplay numbers (timings, rewards, difficulty, daily goal) live only in `src/game-settings.json`** (created by T-100). Never hardcode them in a component, so the team can tweak and replay fast. Document new keys in the Tuning section (§8).
 - Commit style: gitmoji + short description (`✨ : add score`, `🐛 : …`, `♻️ : …`).
 
@@ -218,6 +218,8 @@ Per-day values follow `start × factor^(day − 1)`, clamped to the `min`.
 | `tasks.fan.turns` | full crank turns needed to cool the server |
 | `tasks.fan.coolingPerTurn` | seconds of patience one crank turn gives back (the server's heat is the fan task's urgency, so cranking visibly cools it) |
 | `tasks.phone.rewardOnError` | K€ earned when the client QTE is failed (the call still ends) |
+| `tasks.phone.lineHold` | seconds a fully typed call line stays before the next one (the call plays on its own) |
+| `tasks.phone.charDelay` | seconds per typed character in the call |
 | `tasks.computer.graphDuration` | seconds for the graph line to cross the screen |
 | `tasks.computer.graphSteer` | how fast ↑/↓ move the line (screen heights per second) |
 | `tasks.computer.graphBoostFactor` | speed multiplier while → is held (accuracy is per distance, so it neither helps nor hurts the score) |

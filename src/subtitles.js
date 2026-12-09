@@ -83,7 +83,7 @@ export const dayReviewLines = [
 
 /**
  * Phone call dialogue (SubtitlesManager). Each node: `text` (string or list of variants), then
- * `next` (Space continues) or `success` / `error` (QTE). `where: bubbleTextElement` = the client speaks (bubble).
+ * `next` (the next line, after a short read time) or `success` / `error` (QTE). `where: bubbleTextElement` = the client speaks (bubble).
  * One `{client}`, `{crypto}`… is picked per call and kept for every line of it.
  */
 export default {
