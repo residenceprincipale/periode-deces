@@ -2,14 +2,14 @@
 	{
 		"name": "bakeTexture",
 		"type": "texture",
-		"path": "textures/bake.png",
+		"path": "textures/bake.webp",
 		"colorSpace": "srgb",
 		"flipY": false
 	},
 	{
 		"name": "bakeBackgroundTexture",
 		"type": "texture",
-		"path": "textures/bake-background-3.png",
+		"path": "textures/bake-background-3.webp",
 		"colorSpace": "srgb"
 	},
 	{
@@ -21,7 +21,7 @@
 	{
 		"name": "posterWolfTexture",
 		"type": "texture",
-		"path": "textures/post-it/wolf-poster.png",
+		"path": "textures/post-it/wolf-poster.webp",
 		"colorSpace": "srgb"
 	},
 	{
@@ -88,14 +88,14 @@
 	{
 		"name": "wallFanPantieBillTexture",
 		"type": "texture",
-		"path": "textures/wallfan/pantie-bill-2.png",
+		"path": "textures/wallfan/pantie-bill-2.webp",
 		"colorSpace": "srgb",
 		"flipY": false
 	},
 	{
 		"name": "phoneRingSound",
 		"type": "audio",
-		"path": "audio/phone/calling.wav"
+		"path": "audio/phone/calling.mp3"
 	},
 	{
 		"name": "phoneHangUpSound",

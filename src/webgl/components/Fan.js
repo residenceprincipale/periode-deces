@@ -4,6 +4,7 @@ import { gsap } from 'gsap'
 import gameSettings from '@/game-settings.json'
 import { setCursor, clearCursor } from '@/webgl/utils/cursor.js'
 import { worldToScreen } from '@/webgl/utils/screen.js'
+import { setStyle, px } from '@/webgl/utils/dom.js'
 
 const SETTINGS = gameSettings.tasks.fan
 // The invisible grab zone around the blades is this many times their bounding sphere
@@ -99,10 +100,10 @@ export default class Fan extends Task {
 		const b = worldToScreen(_edge)
 		const size = Math.hypot(a.x - b.x, a.y - b.y) * 2 * HINT_SCALE
 
-		this._hintElement.style.left = `${a.x}px`
-		this._hintElement.style.top = `${a.y}px`
-		this._hintElement.style.width = `${size}px`
-		this._hintElement.style.height = `${size}px`
+		setStyle(this._hintElement, 'left', px(a.x))
+		setStyle(this._hintElement, 'top', px(a.y))
+		setStyle(this._hintElement, 'width', px(size))
+		setStyle(this._hintElement, 'height', px(size))
 		this._hintElement.classList.toggle('is-urgent', this.urgency > 0.6)
 
 		const turnsLeft = Math.max(1, Math.ceil((1 - this.progress) * SETTINGS.turns))

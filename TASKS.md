@@ -336,7 +336,7 @@ Read docs/ART_PIPELINE.md first. Each task lists the object names the code needs
 Status: ready · Priority: P1 · Role: design
 Goal: today the server is the `_NAS` box in `model.glb`, painted flat grey by code with no bake, so nobody understands the fan joke. Model and bake a cheap, overloaded office server/NAS tower next to the fan, in the fan's airflow. Think duct tape, a sticky note "NE PAS ÉTEINDRE", a cable mess, a too-small vent.
 Deliver:
-- [ ] baked into the shared atlas `bake.png` (second UV map), or its own texture if the atlas is full
+- [ ] baked into the shared atlas `bake.png` → `bake.webp` (second UV map), or its own texture if the atlas is full
 - [ ] separate named objects for the parts code will animate: `server-body`, `server-led-1`…`server-led-3` (small, flat-coloured, the code makes them blink), `server-vent` (the code adds heat shimmer and smoke here)
 - [ ] keep it in `model.glb` (replacing `_NAS`) or deliver `models/server.glb`, and tell the dev which (T-109 adapts)
 - [ ] check that it reads well through the pixel filter at the game camera
@@ -367,7 +367,7 @@ Goal: a **very low-poly** cubicle (desk + partition walls + a chair + a monitor 
 
 ### A-004 · Re-bake the shared atlas at 2048²
 Status: ready · Priority: P3 · Role: design · Do together with A-001
-`bake.png` is 2056×2056. Re-export at 2048×2048 (power of two) when re-baking for the server.
+`bake.webp` (from `bake.png`) is 2056×2056. Re-export at 2048×2048 (power of two) when re-baking for the server, then convert to WebP (docs/ART_PIPELINE.md, texture budget).
 
 ### A-005 · Key-prompt visuals (optional)
 Status: proposed · Priority: P3 · Role: design

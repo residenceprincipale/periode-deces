@@ -1,14 +1,15 @@
 import Experience from 'core/Experience.js'
-import { Fn, floor, vec4, renderOutput, uniform, screenUV, length, smoothstep } from 'three/tsl'
-import { NoToneMapping, RenderPipeline, WebGPURenderer } from 'three/webgpu'
-import { Inspector } from 'three/addons/inspector/Inspector.js'
-import { pixelationPass } from 'three/addons/tsl/display/PixelationPassNode.js'
+import { Fn, floor, vec4, renderOutput, uniform, screenUV, length, smoothstep, pass } from 'three/tsl'
+import { NearestFilter, NoToneMapping, RenderPipeline, WebGPURenderer } from 'three/webgpu'
 import { CSS3DRenderer } from 'three/addons/renderers/CSS3DRenderer.js'
 
 // Healthy look → fully degraded look (setDegradation(1), when you're about to be fired)
 const POSTERIZE_LEVELS = { healthy: 17, degraded: 6 }
 const PIXEL_SIZE = { healthy: 2, degraded: 4 }
 const VIGNETTE_MAX = 0.85
+// Pixel art doesn't need more: on 120/144 Hz screens this halves the work (and the laptop's fan noise)
+const MAX_FPS = 60
+const FRAME_INTERVAL = 1000 / MAX_FPS
 
 const posterizeLevels = uniform(POSTERIZE_LEVELS.healthy)
 const vignetteStrength = uniform(0)
@@ -50,11 +51,6 @@ export default class Renderer {
 		this.instance.setClearColor('#211d20')
 		this.instance.setSize(this.sizes.width, this.sizes.height)
 		this.instance.setPixelRatio(Math.min(this.sizes.pixelRatio, 2))
-
-		if (this.experience.debug.active) {
-			this.instance.inspector = new Inspector()
-			this.experience.debug.attach(this.instance.inspector)
-		}
 	}
 
 	_createCssInstance() {
@@ -66,13 +62,19 @@ export default class Renderer {
 		document.body.appendChild(this.cssInstance.domElement)
 	}
 
+	/**
+	 * The scene is rendered straight into a small target (1 / pixel size of the screen) and stretched with
+	 * nearest filtering: that IS the pixelation, and it makes the 3D cheap (a quarter of the pixels at size 2).
+	 * (three's pixelationPass does the same but also renders a normals buffer for edge lines we don't use.)
+	 */
 	_createPipeline() {
-		this._pixelSize = uniform(PIXEL_SIZE.healthy)
-		this._pixelationPass = pixelationPass(this.scene, this.camera.instance, this._pixelSize, 0, 0)
+		this._pixelSize = PIXEL_SIZE.healthy
+		this._scenePass = pass(this.scene, this.camera.instance, { minFilter: NearestFilter, magFilter: NearestFilter })
+		this._scenePass.setResolutionScale(1 / this._pixelSize)
 
 		this._pipeline = new RenderPipeline(this.instance)
 		this._pipeline.outputColorTransform = false
-		this._pipeline.outputNode = renderOutput(vignette(posterize(this._pixelationPass)), NoToneMapping)
+		this._pipeline.outputNode = renderOutput(vignette(posterize(this._scenePass)), NoToneMapping)
 	}
 
 	/**
@@ -82,13 +84,27 @@ export default class Renderer {
 	setDegradation(amount) {
 		const t = Math.max(0, Math.min(1, amount))
 		// Whole pixels only (2, 3, 4): fractional sizes look blurry, not retro
-		this._pixelSize.value = Math.round(PIXEL_SIZE.healthy + (PIXEL_SIZE.degraded - PIXEL_SIZE.healthy) * t)
-		posterizeLevels.value = Math.round(POSTERIZE_LEVELS.healthy + (POSTERIZE_LEVELS.degraded - POSTERIZE_LEVELS.healthy) * t)
+		const pixelSize = Math.round(PIXEL_SIZE.healthy + (PIXEL_SIZE.degraded - PIXEL_SIZE.healthy) * t)
+		if (pixelSize !== this._pixelSize) {
+			this._pixelSize = pixelSize
+			this._scenePass.setResolutionScale(1 / pixelSize)
+		}
+		posterizeLevels.value = Math.round(
+			POSTERIZE_LEVELS.healthy + (POSTERIZE_LEVELS.degraded - POSTERIZE_LEVELS.healthy) * t,
+		)
 		vignetteStrength.value = VIGNETTE_MAX * t
 	}
 
 	_createLoop() {
+		this._lastFrame = -Infinity
 		this.instance.setAnimationLoop((timestamp) => {
+			const elapsed = timestamp - this._lastFrame
+			// Small tolerance: a 60 Hz screen's frames arrive at ~16.6 ms ± jitter and must all pass
+			if (elapsed < FRAME_INTERVAL - 2) return
+			// Carry over how late this frame is, so 144 Hz (frames not lining up with 60 fps) still averages 60.
+			// After a long pause (tab hidden), just restart the cadence.
+			const late = Math.max(0, Math.min(elapsed - FRAME_INTERVAL, FRAME_INTERVAL - 2))
+			this._lastFrame = elapsed > FRAME_INTERVAL * 3 ? timestamp : timestamp - late
 			this.experience.time.update(timestamp)
 		})
 	}
@@ -100,7 +116,7 @@ export default class Renderer {
 	}
 
 	update() {
-		this._pixelationPass.camera = this.camera.instance
+		this._scenePass.camera = this.camera.instance
 		this._pipeline.render()
 		this.cssInstance.render(this.cssScene, this.camera.instance)
 	}

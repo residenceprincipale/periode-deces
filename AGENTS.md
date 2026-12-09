@@ -100,7 +100,7 @@ src/
   webgl/
     core/
       Experience.js     # SINGLETON. `new Experience()` anywhere returns the same instance. Owns time, scene, cssScene, camera, renderer, debug, interactionManager, subtitlesManager, activeScene
-      Renderer.js       # WebGPURenderer + RenderPipeline (pixelationPass → posterize) + CSS3DRenderer
+      Renderer.js       # WebGPURenderer + RenderPipeline (low-res scene pass = the pixelation → posterize → vignette) + CSS3DRenderer; 60 fps cap
       Camera.js         # scene camera inside a Group with idle "breathing" tween; debug orbit/fps cameras; headAnimation()/resetAnimation()
       Component.js      # base class = THREE.Object3D + namespaced event emitter (on/off/trigger). All scene objects extend it
       EventEmitter.js   # same emitter without Object3D (used by Graph, SubtitlesManager, Time, Sizes)
@@ -154,6 +154,18 @@ reset() from any state ──▶ idle, silently
 - Keys in `utils/keyboardControls.js`: `CONTINUE_KEYS` (menus), `TALK_KEY` (Space: dialogue and nods), `SEND_KEY` (Enter: mail), `CLOSE_KEY` (Escape: ads), `UP_KEY` / `DOWN_KEY` / `RIGHT_KEY` (graph, mail). Space and Enter are split on purpose, so you can answer a mail while someone talks to you.
 - **Gameplay numbers (timings, rewards, difficulty, daily goal) live only in `src/game-settings.json`** (created by T-100). Never hardcode them in a component, so the team can tweak and replay fast. Document new keys in the Tuning section (§8).
 - Commit style: gitmoji + short description (`✨ : add score`, `🐛 : …`, `♻️ : …`).
+
+### Performance (target: low-end laptops)
+
+The game must stay light. What's in place, and what to keep doing:
+- The 3D is rendered at 1 / `PIXEL_SIZE` of the screen (a quarter of the pixels at size 2) and stretched with nearest filtering: the pixel look is also the main saving. Device pixel ratio is capped at 1.
+- Frames are capped at 60 fps (`MAX_FPS` in `Renderer.js`), so 120/144 Hz screens don't render twice as much.
+- About 25 objects are drawn per frame. Keep it low: static meshes that share a material are merged at load (`utils/mergeStaticMeshes.js`, used by Desk and Background), the 64 keyboard keys are one `BatchedMesh` (`Computer._batchKeys`). New static props: merge them, or bake them into an existing mesh.
+- Textures: WebP for the bakes, 512² for small props (post-its, posters, wall-fan sprites). Don't add a 1024²+ texture for something that covers a few dozen screen pixels.
+- Overlays updated every frame write the DOM only when a value changes (`setStyle()` / `px()` in `utils/dom.js`).
+- Hidden-at-start meshes compile their shader the first time they show (a hitch on weak GPUs): render them at opacity 0 for the first frames, like `Server` does with its particles (`_warmFrames`).
+- The game-over office grid draws fan and phone copies only around your desk, and no rows beyond the fog.
+- The three.js Inspector is only downloaded in `#debug` (`Debug.load()`).
 
 ## 6. Known pitfalls
 

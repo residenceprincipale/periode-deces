@@ -3,6 +3,7 @@ import { MeshBasicMaterial } from 'three/webgpu'
 import Component from 'core/Component.js'
 import addObjectDebug from 'utils/addObjectDebug.js'
 import { applyObjectSettings } from 'utils/transformSettings.js'
+import { mergeStaticMeshes } from 'utils/mergeStaticMeshes.js'
 import settings from './Background/settings.js'
 
 export default class Background extends Component {
@@ -31,6 +32,7 @@ export default class Background extends Component {
 			if (child.isMesh) child.material = this._material
 		})
 		this.mesh.name = 'background'
+		mergeStaticMeshes(this.mesh) // walls, floor, ceiling, pillars: one mesh
 		this.add(this.mesh)
 	}
 

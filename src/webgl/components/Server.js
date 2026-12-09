@@ -3,6 +3,7 @@ import { Box3, BoxGeometry, Color, Mesh, MeshBasicMaterial, PlaneGeometry, Quate
 import Component from 'core/Component.js'
 import Experience from 'core/Experience.js'
 import { worldToScreen } from '@/webgl/utils/screen.js'
+import { setStyle, px } from '@/webgl/utils/dom.js'
 import { beep, noise } from '@/webgl/utils/sound.js'
 import { createPuffTexture, createStreakTexture } from '@/webgl/utils/particleTextures.js'
 
@@ -39,6 +40,9 @@ export default class Server extends Component {
 
 		this.heat = 0
 		this._time = 0
+		// Particles are drawn (fully transparent) for the first frames, so their shaders compile during the menu
+		// and not the first time the server overheats, mid-game (a visible hitch on weak GPUs)
+		this._warmFrames = 3
 		this._beepTimer = 0
 		this._crashTime = 0
 
@@ -93,6 +97,7 @@ export default class Server extends Component {
 				new MeshBasicMaterial({ color, map: textureAt(i), transparent: true, opacity: 0, depthWrite: false }),
 			)
 			mesh.visible = false
+			mesh.frustumCulled = false // tiny, and must render while warming up wherever they sit
 			this.add(mesh)
 			return { mesh, life: 0, maxLife: 1, velocity: new Vector3(), spin: 0, roll: 0, phase: 0 }
 		})
@@ -102,6 +107,7 @@ export default class Server extends Component {
 
 	update(delta) {
 		this._time += delta
+		if (this._warmFrames > 0) this._warmFrames--
 
 		const target = this._fan.isShowed ? this._fan.urgency : 0
 		this.heat += (target - this.heat) * Math.min(1, delta * 4)
@@ -142,7 +148,7 @@ export default class Server extends Component {
 	_updateOverlay(pulse) {
 		if (this._vignetteElement) {
 			const strength = Math.max(0, (this.heat - 0.2) / 0.8)
-			this._vignetteElement.style.opacity = (strength * (0.6 + 0.4 * pulse)).toFixed(2)
+			setStyle(this._vignetteElement, 'opacity', strength > 0 ? (strength * (0.6 + 0.4 * pulse)).toFixed(2) : '0')
 		}
 
 		if (!this._labelElement) return
@@ -150,14 +156,15 @@ export default class Server extends Component {
 		this._labelElement.classList.toggle('is-visible', visible)
 		if (!visible) return
 
-		this._labelValueElement.textContent = `${Math.round(38 + this.heat * 62)}°C`
+		const temperature = `${Math.round(38 + this.heat * 62)}°C`
+		if (this._labelValueElement.textContent !== temperature) this._labelValueElement.textContent = temperature
 		this._labelElement.classList.toggle('is-hot', this.heat > ALARM_FROM_HEAT)
 
 		// Glued to the server, but kept on screen: the server is off-frame on narrow windows
 		const { x, y } = worldToScreen(this._labelPoint)
 		const { width } = this.experience.sizes
-		this._labelElement.style.left = `${Math.min(width - 140, Math.max(16, x))}px`
-		this._labelElement.style.top = `${Math.max(90, y)}px`
+		setStyle(this._labelElement, 'left', px(Math.min(width - 140, Math.max(16, x))))
+		setStyle(this._labelElement, 'top', px(Math.max(90, y)))
 	}
 
 	_updateAlarm(delta) {
@@ -232,7 +239,8 @@ export default class Server extends Component {
 		const cameraQuaternion = this.experience.camera.instance.getWorldQuaternion(_quaternion)
 		particles.forEach((p) => {
 			if (p.life <= 0) {
-				p.mesh.visible = false
+				p.mesh.visible = this._warmFrames > 0
+				p.mesh.material.opacity = 0
 				return
 			}
 			p.life -= delta

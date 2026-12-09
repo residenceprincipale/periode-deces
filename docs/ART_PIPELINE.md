@@ -33,9 +33,9 @@ Put the file in `public/models/`. Keep the existing file names when replacing a 
 
 | Texture | Used by | UV map | Notes |
 |---|---|---|---|
-| `public/textures/bake.png` | desk (`model.glb`), fan, phone, computer, the **server** once it's baked | **second UV map (UV1 / `TEXCOORD_1`)** | One shared atlas. Every object on it needs **two UV maps**, and the bake goes on the second one. It's currently 2056×2056; prefer **2048×2048** for the next re-bake. |
-| `public/textures/bake-background-3.png` | office background (`background-3.glb`) | first UV map (UV0) | 2048×2048, own bake |
-| `public/textures/wallfan/*.png` | wall fan parts | UV0 | `motor.png` and `wallmount.png` at 512²; `pantie-bill-2.png` is shared by the banknote and the panties |
+| `public/textures/bake.webp` | desk (`model.glb`), fan, phone, computer, the **server** once it's baked | **second UV map (UV1 / `TEXCOORD_1`)** | One shared atlas. Every object on it needs **two UV maps**, and the bake goes on the second one. It's currently 2056×2056; prefer **2048×2048** for the next re-bake. Export PNG from Blender, then convert: `cwebp -q 90 bake.png -o bake.webp` |
+| `public/textures/bake-background-3.webp` | office background (`background-3.glb`) | first UV map (UV0) | 2048×2048, own bake (WebP q90, like the desk bake) |
+| `public/textures/wallfan/*` | wall fan parts | UV0 | `motor.png`, `wallmount.png` and `pantie-bill-2.webp` (shared by the banknote and the panties) at 512² |
 | `head.glb` embedded texture | colleague head | UV0 | the texture is **inside** the glb, with an unlit material (`KHR_materials_unlit`); the code keeps it as-is |
 | `public/textures/post-it/*` | post-its and posters | none (flat planes made in code) | just swap the image; keep it square-ish |
 
@@ -77,3 +77,10 @@ Renaming any of these breaks the game. The left column is the file, the right is
 - The computer screen is HTML rendered in 3D. Its **design size is 300×166 px** (the code renders it 4× for sharpness, so 2× or 4× art stays crisp), so design screen mockups at that size or a multiple of it. Existing assets: `public/wallpaper.png` (960×540, scaled down), `public/*-notification.png`. The trading window, mail window and ads are plain CSS (`.trade-window`, `.mail-window`, `.ad` in `style.css`): restyle them or swap in images freely.
 - Overlays (start menu, "JOUR X" panel, game over) are HTML and CSS in `src/index.html` and `src/style.css`. Font: VT323. Palette so far: orange `#fcb637`, near-black `#150f00`, white.
 - Key prompts are drawn as **pixel CSS keycaps** (T-001), not images. If you want sprite keycaps instead, deliver one PNG per key at 64×64 with a pressed variant.
+
+## Texture budget (performance)
+
+The game targets low-end laptops and renders at half resolution, so big textures are wasted memory:
+- Small props (post-its, posters, stickers, sprites): **512²** at most.
+- Bakes: 2048², shipped as **WebP quality 90** (`cwebp -q 90 in.png -o out.webp`), about a quarter of the PNG size. Keep the PNG in your Blender project, not in `public/`.
+- Sounds: MP3 (or a short WAV only for tiny UI blips). A 20 s WAV is ~2 MB; the same MP3 is ~200 KB (`lame -m m -b 80 in.wav out.mp3`).

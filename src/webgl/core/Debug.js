@@ -11,6 +11,13 @@ export default class Debug {
 		}
 	}
 
+	/** #debug only: download three's Inspector (big, dev-only), plug it into the renderer, build the panel */
+	async load(renderer) {
+		const { Inspector } = await import('three/addons/inspector/Inspector.js')
+		renderer.inspector = new Inspector()
+		this.attach(renderer.inspector)
+	}
+
 	attach(inspector) {
 		this.inspector = inspector
 		inspector.domElement.style.setProperty('--font-family', 'Arial, Helvetica, sans-serif')

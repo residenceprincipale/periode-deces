@@ -458,7 +458,8 @@ export default class Main {
 
 	_createOfficeGrid() {
 		const grid = new OfficeGrid({
-			sources: [this.desk, this.computer, this.fan, this.phone],
+			sources: [this.desk, this.computer],
+			details: [this.fan, this.phone],
 			// Keyboard keys are ~100 tiny meshes: not worth 100 extra draw calls from that far
 			skip: (mesh) => mesh.parent?.name === 'keys',
 		})

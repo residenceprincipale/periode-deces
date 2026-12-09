@@ -2,6 +2,7 @@ import Experience from 'core/Experience.js'
 import { MeshBasicMaterial, PlaneGeometry, Mesh } from 'three/webgpu'
 import addObjectDebug from '../utils/addObjectDebug'
 import Component from 'core/Component.js'
+import { mergeStaticMeshes } from 'utils/mergeStaticMeshes.js'
 
 export default class Desk extends Component {
 	constructor() {
@@ -32,6 +33,8 @@ export default class Desk extends Component {
 			}
 		})
 		this.mesh.name = 'background'
+		// Drawers, mouse, papers, cork… share the bake: one mesh. The server stays apart (Server.js drives it)
+		mergeStaticMeshes(this.mesh, { keep: (mesh) => mesh.name === '_NAS' })
 		this.add(this.mesh)
 	}
 

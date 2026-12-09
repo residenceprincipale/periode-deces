@@ -1,6 +1,6 @@
 import addObjectDebug from '@/webgl/utils/addObjectDebug'
 import Task from 'core/Task.js'
-import { BoxGeometry, Mesh, MeshBasicMaterial, Object3D, Vector3 } from 'three/webgpu'
+import { BatchedMesh, BoxGeometry, Matrix4, Mesh, MeshBasicMaterial, Object3D, Vector3 } from 'three/webgpu'
 import { CSS3DObject } from 'three/addons/renderers/CSS3DRenderer.js'
 import Graph from './activities/Graph'
 import Mail from './activities/Mail'
@@ -70,17 +70,18 @@ export default class Computer extends Task {
 	_handleKeyDown = (event) => {
 		if (event.repeat) return
 
-		const key = this.keysMap.get(event.code)
-		if (key) {
-			key.position.y = -0.01
-		}
+		this._pressKey(event.code, true)
 	}
 
 	_handleKeyUp = (event) => {
-		const key = this.keysMap.get(event.code)
-		if (key) {
-			key.position.y = 0
-		}
+		this._pressKey(event.code, false)
+	}
+
+	/** The 3D key matching a keyboard key goes down while it's held */
+	_pressKey(code, pressed) {
+		const key = this.keysMap.get(code)
+		if (!key) return
+		this._keys.setMatrixAt(key.instanceId, pressed ? key.pressedMatrix : key.matrix)
 	}
 
 	_handleMouseClick = () => {
@@ -147,13 +148,37 @@ export default class Computer extends Task {
 			if (child.isMesh) {
 				child.material = this.material
 			}
-			if (child.name === 'keys') {
-				this.keysMap = new Map(child.children.map((key) => [key.name, key]))
-			}
 		})
+		this._batchKeys(this.mesh.getObjectByName('keys'))
 		this.add(this.mesh)
 
 		return this.mesh
+	}
+
+	/**
+	 * The keyboard is ~64 separate key meshes: 64 draw calls for a few hundred triangles. They're merged into
+	 * one BatchedMesh (one draw call) that still moves each key on its own. `keysMap`: event.code → instance.
+	 */
+	_batchKeys(group) {
+		const keys = group.children.filter((child) => child.isMesh)
+		const vertexCount = keys.reduce((sum, key) => sum + key.geometry.attributes.position.count, 0)
+		const indexCount = keys.reduce((sum, key) => sum + (key.geometry.index?.count ?? 0), 0)
+
+		this._keys = new BatchedMesh(keys.length, vertexCount, indexCount, this.material)
+		this._keys.name = 'keysBatch'
+		this.keysMap = new Map()
+		for (const key of keys) {
+			key.updateMatrix()
+			const instanceId = this._keys.addInstance(this._keys.addGeometry(key.geometry))
+			this._keys.setMatrixAt(instanceId, key.matrix)
+			this.keysMap.set(key.name, {
+				instanceId,
+				matrix: key.matrix.clone(),
+				pressedMatrix: new Matrix4().makeTranslation(0, -0.01, 0).multiply(key.matrix),
+			})
+		}
+		group.remove(...keys)
+		group.add(this._keys)
 	}
 
 	_addScreenLayer(element, { interactive = false } = {}) {

@@ -45,6 +45,8 @@ export default defineConfig({
 	publicDir: '../public',
 	build: {
 		outDir: '../dist',
+		// dist/ is outside the Vite root, so it isn't cleaned by default: old builds piled up
+		emptyOutDir: true,
 	},
 	resolve: {
 		alias: [

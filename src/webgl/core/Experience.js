@@ -37,8 +37,14 @@ export default class Experience {
 		this.interactionManager = new InteractionManager(this.camera.instance)
 		this.renderer = new Renderer()
 		this.subtitlesManager = new SubtitlesManager()
-		if (this.debug.active) this.camera.setDebug()
-		this.activeScene = new SceneManager()
+
+		// In #debug, the panel (three's Inspector) is loaded on demand first: players never download it
+		const start = () => {
+			if (this.debug.active) this.camera.setDebug()
+			this.activeScene = new SceneManager()
+		}
+		if (this.debug.active) this.debug.load(this.renderer.instance).then(start)
+		else start()
 
 		this.sizes.on('resize', () => {
 			this.resize()
@@ -51,7 +57,7 @@ export default class Experience {
 	}
 
 	update() {
-		if (this.activeScene.update) this.activeScene.update()
+		this.activeScene?.update?.()
 		this.renderer.update()
 		this.debug.update()
 		this.interactionManager.update()

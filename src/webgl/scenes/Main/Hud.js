@@ -1,4 +1,5 @@
 import { gsap } from 'gsap'
+import { setStyle } from '@/webgl/utils/dom.js'
 
 /**
  * DOM heads-up display.
@@ -67,7 +68,8 @@ export default class Hud {
 	 * @param {number} deficit how far behind the pace, in share of the goal (≤ 0 = on track)
 	 */
 	setPace(dayProgress, deficit) {
-		this._pace.style.left = `${Math.min(100, dayProgress * 100).toFixed(1)}%`
+		// Half-percent steps: the bar is ~300 px wide, finer moves aren't visible
+		setStyle(this._pace, 'left', `${Math.round(Math.min(100, dayProgress * 100) * 2) / 2}%`)
 		const status = this._reached ? 'reached' : deficit > 0.3 ? 'late' : deficit > 0.1 ? 'behind' : 'ok'
 		if (this._goal.dataset.status !== status) this._goal.dataset.status = status
 	}
