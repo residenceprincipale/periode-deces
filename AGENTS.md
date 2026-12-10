@@ -57,7 +57,7 @@ The full game loop is playable: endless days, five desk tasks, a daily K€ goal
 | 3D scene (desk, office, props, posters, wall fan with wind shader) | ✅ done, baked textures |
 | Render pipeline (WebGPU, pixelation and posterize post-process, CSS3D overlay) | ✅ done |
 | Start menu → "JOUR 1" splash → random task loop | ✅ works |
-| Task: **Server fan**, drag the blades 4 turns | ✅ works; a spinning arrow with the turns left circles the fan, the grab zone is wider than the blades, any drag direction cranks; cranking cools the server. `Server.js` shows heat (red tint, LEDs, smoke, left-edge vignette, °C label, alarm beep) and crashes (blue screen) on a miss. The model itself is still a grey box (A-001) |
+| Task: **Server fan**, drag the blades 4 turns | ✅ works; a spinning arrow (a mesh in the scene, `Fan._createHint`) with the turns left circles the fan, the grab zone is wider than the blades, any drag direction cranks; cranking cools the server. `Server.js` shows heat (red tint, LEDs, smoke, left-edge vignette, °C label, alarm beep) and crashes (blue screen) on a miss. The model itself is still a grey box (A-001) |
 | Task: **Graph** (KP Invest trading) | ✅ dark exchange window drawn in code (`{crypto}/USDT`), random spot on the screen; the curve opens with a drop; live "ALIGNÉ / REMONTE" badge; hold → to fast-forward (no extra pay); reward = `reward × accuracy` |
 | Task: **Phone** client call with QTE | ✅ works (the call advances on its own, Z/E/R keycaps for the QTE; a failed QTE pays less) |
 | **Colleague** "fake listening" | ✅ from day 3: random story, Space to nod at "hein ?", rewinds on a miss, leaves vexed (fail) after too many |

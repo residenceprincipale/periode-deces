@@ -98,14 +98,15 @@ Done when:
 Notes (shipped): `SubtitlesManager.playSubtitle(key, { lineHold, charDelay })` holds each typed line, then `_advance()`s (gsap `delayedCall`, killed by `reset()`). The `.next` prompt and `next()` are gone. A full call takes about 15 s.
 
 ### G-7 · Fan arrow: reversed, and inside the 3D scene
-Status: ready · Priority: P1 · Role: dev
+Status: done · Priority: P1 · Role: dev
 Files: src/webgl/components/Fan.js, src/index.html, src/style.css
 Goal: the spinning arrow around the fan turns the other way, and lives in the 3D scene (a mesh around the blades, pixelated and posterized like the rest) instead of an HTML overlay on top of it.
 Done when:
-- [ ] the arrow spins the opposite way to before (counter-clockwise on screen)
-- [ ] it's a mesh in the blades' plane: same pixel look as the desk, hidden by objects in front of it
-- [ ] it keeps the old behaviours: only while the server needs cooling, dimmed while you crank, red when urgent, turns left (×4…) shown
-- [ ] the `.fan-hint` HTML/CSS is gone
+- [x] the arrow spins the opposite way to before (counter-clockwise on screen)
+- [x] it's a mesh in the blades' plane: same pixel look as the desk, hidden by objects in front of it
+- [x] it keeps the old behaviours: only while the server needs cooling, dimmed while you crank, red when urgent, turns left (×4…) shown
+- [x] the `.fan-hint` HTML/CSS is gone
+Notes (shipped): `Fan._createHint()` builds a group in the blades' space (centre = where the far-from-axis vertices are) with two transparent planes: the arrow (`createCrankArrowTexture()` in `utils/particleTextures.js`) and a canvas "×N" label above it. The blades are seen at ~45° from the chair, so the group sits halfway between their plane and facing the camera (`HINT_FACE_CAMERA`); the fan body hides part of it. It spins in `HINT_STEPS` steps, and is drawn invisible for the first frames to compile its shader early.
 
 ### G-8 · The colleague is a short distraction
 Status: ready · Priority: P1 · Role: dev + content

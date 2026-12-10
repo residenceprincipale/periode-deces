@@ -1,8 +1,9 @@
 import { CanvasTexture, SRGBColorSpace } from 'three/webgpu'
 
-// Small textures drawn once in a 2D canvas, for billboard particles (Server.js). White, so the material color tints them.
+// Small textures drawn once in a 2D canvas, for billboard particles (Server.js) and the fan's arrow hint (Fan.js).
+// White, so the material color tints them.
 
-function canvasTexture(width, height, draw) {
+export function canvasTexture(width, height, draw) {
 	const canvas = document.createElement('canvas')
 	canvas.width = width
 	canvas.height = height
@@ -60,4 +61,36 @@ function mulberry32(seed) {
 		t = (t + Math.imul(t ^ (t >>> 7), 61 | t)) ^ t
 		return ((t ^ (t >>> 14)) >>> 0) / 4294967296
 	}
+}
+
+/**
+ * Dashed circular arrow turning counter-clockwise (head at the top, pointing left), with a dark pixel shadow.
+ * The circle's radius is 0.42 of the texture.
+ */
+export function createCrankArrowTexture() {
+	return canvasTexture(128, 128, (ctx, w) => {
+		const c = w / 2
+		const r = w * 0.42
+		const drawArrow = (dx, dy, color) => {
+			ctx.save()
+			ctx.translate(dx, dy)
+			ctx.strokeStyle = color
+			ctx.fillStyle = color
+			ctx.lineWidth = w * 0.07
+			ctx.setLineDash([w * 0.16, w * 0.07])
+			// From the top, clockwise around to the upper left: the head at the top then points the other way (left)
+			ctx.beginPath()
+			ctx.arc(c, c, r, -Math.PI / 2, -Math.PI / 2 - 0.9 + Math.PI * 2)
+			ctx.stroke()
+			ctx.beginPath()
+			ctx.moveTo(c + w * 0.01, c - r - w * 0.11)
+			ctx.lineTo(c - w * 0.15, c - r)
+			ctx.lineTo(c + w * 0.01, c - r + w * 0.11)
+			ctx.closePath()
+			ctx.fill()
+			ctx.restore()
+		}
+		drawArrow(w * 0.02, w * 0.02, '#150f00')
+		drawArrow(0, 0, '#ffffff')
+	})
 }
