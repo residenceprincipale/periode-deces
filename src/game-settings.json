@@ -70,10 +70,10 @@
 			"everySecondsStart": 30,
 			"everySecondsMin": 15,
 			"everySecondsFactorPerDay": 0.9,
-			"lineHold": 1.4,
+			"lineHold": 1,
 			"nodWindow": 2,
 			"nodEveryLines": 3,
-			"maxMissedNods": 3,
+			"maxMissedNods": 1,
 			"rewindLines": 2,
 			"goalPenaltyOnVexed": 5
 		}

@@ -1,42 +1,52 @@
 const bubbleTextElement = document.querySelector('.bubble>p')
 
 /**
- * Colleague monologues (Head.js). One is picked at random per visit.
- * Every `tasks.head.nodEveryLines` lines he adds a question tag ("… hein ?") and you must nod (Space).
- * Add `nod: true` to a line to force a nod on it. Keep lines short: they're typed while you work.
+ * Colleague visits (Head.js): a short distraction, not a monologue. One is picked at random per visit.
+ * Keep each story to 2–3 short lines. The last line gets a question tag ("… hein ?") and you must nod (Space):
+ * end it with "." or "!", not "?". Add `nod: true` to a line to ask for the nod there instead.
  */
 export const colleagueStories = [
 	[
-		{ text: 'Eh ben tu sais, cette année, on est partis à la campagne, histoire de changer d’air.' },
-		{ text: 'J’étais pas super motivé, mais c’était la seule option qui rentrait dans le budget.' },
-		{ text: ['On a pris la route un vendredi. Forcément, trois heures de bouchons.', 'On est partis un vendredi à 17h. Évidemment, quatre heures de bouchons.'] },
-		{ text: 'J’avais choisi un gîte “authentique”… Bah c’était surtout authentiquement sale !' },
-		{ text: 'La literie, laisse tomber. Un lit d’hôpital. Mal au dos direct.' },
-		{ text: 'Il a plu tous les jours. On a regardé une télé cathodique avec trois chaînes.' },
-		{ text: 'Et pas de Wi-Fi ! T’imagines ? Coupés du monde, comme des bêtes.' },
-		{ text: 'J’ai même chopé une indigestion avec un magret de canard suspect.' },
-		{ text: 'On est rentrés deux jours plus tôt… et là, panne de voiture.' },
-		{ text: 'Honnêtement, je me suis jamais autant réjoui de retrouver mon bureau.' },
+		{ text: 'Cette année, gîte “authentique” à la campagne. Authentiquement sale.' },
+		{ text: 'Pas de Wi-Fi, trois chaînes, et il a plu tous les jours.' },
+		{ text: 'J’ai jamais été aussi content de retrouver mon bureau.' },
 	],
 	[
-		{ text: 'Dis, t’as entendu parler du {crypto} ? C’est une crypto, mais éthique.' },
-		{ text: 'J’ai mis toute la prime de fin d’année dedans. Ma femme est pas au courant.' },
-		{ text: 'Le mec qui l’a lancée, il fait des lives à 4h du mat’ depuis {place}. Très inspirant.' },
-		{ text: 'Lundi c’était x12. Mardi c’était −98 %. Mais c’est normal, c’est la volatilité.' },
-		{ text: 'Il faut juste avoir des “mains de diamant”, tu vois le concept ?' },
-		{ text: 'Là je suis à −99,7 %, mais je vends pas. Je vends JAMAIS.' },
-		{ text: 'Si ça remonte, je démissionne. Si ça remonte pas… bah je reste, du coup.' },
-		{ text: ['Bon, tu me prêtes 20 balles pour la cantine ?', 'Du coup, tu peux m’avancer le café ? Juste celui-là.'] },
+		{ text: 'J’ai mis toute ma prime dans le {crypto}. Ma femme est pas au courant.' },
+		{ text: ['Là je suis à −99,7 %, mais je vends JAMAIS.', 'Lundi x12, mardi −98 %. C’est la volatilité.'] },
 	],
 	[
-		{ text: 'Depuis trois semaines je fais du CrossFit à jeun, 5h du mat’.' },
-		{ text: 'Et le soir, jeûne intermittent. Enfin, surtout du jeûne, l’intermittent je l’ai pas compris.' },
-		{ text: ['Mon coach dit que la douleur, c’est juste la faiblesse qui quitte le corps.', '{coach} dit que la douleur, c’est juste la faiblesse qui quitte le corps.'] },
-		{ text: 'Là, la faiblesse elle quitte surtout mon genou gauche.' },
-		{ text: 'J’ai acheté une montre qui compte mes pas, mon sommeil et mon stress.' },
-		{ text: 'Elle dit que je suis en burn-out depuis mardi. Je l’ai mise en mode avion.' },
-		{ text: 'Le pire, c’est que j’ai pris deux kilos. Du muscle, sûrement.' },
-		{ text: 'Bref. Tu veux un shaker protéiné ? Goût brownie. Il est un peu tourné.' },
+		{ text: 'Le fondateur du {crypto} fait des lives à 4h du mat’ depuis {place}.' },
+		{ text: 'Très inspirant. J’ai mis mes tickets resto dedans.' },
+	],
+	[
+		{ text: 'CrossFit à jeun, 5h du mat’, depuis trois semaines.' },
+		{ text: ['{coach} dit que c’est la faiblesse qui quitte le corps.', 'Mon coach dit que la douleur, c’est la faiblesse qui part.'] },
+		{ text: 'Là, elle quitte surtout mon genou gauche.' },
+	],
+	[
+		{ text: 'Ma montre dit que je suis en burn-out depuis mardi.' },
+		{ text: 'Du coup, je l’ai mise en mode avion.' },
+	],
+	[
+		{ text: 'La machine à café fait des cappuccinos, maintenant.' },
+		{ text: 'Enfin, de l’eau tiède avec de la mousse. Mais c’est le geste.' },
+	],
+	[
+		{ text: 'Au séminaire à {place}, on a fait six heures d’atelier “lâcher-prise”.' },
+		{ text: 'J’ai lâché prise vers midi. Sur le buffet.' },
+	],
+	[
+		{ text: 'Mon fils de 8 ans a lancé sa startup. Il lève en série A.' },
+		{ text: 'Moi, à son âge, je savais même pas ce qu’était un KPI.' },
+	],
+	[
+		{ text: 'J’ai demandé un jour de télétravail au N+1.' },
+		{ text: 'Il m’a proposé de venir le samedi à la place.' },
+	],
+	[
+		{ text: 'J’ai posté sur LinkedIn que j’avais pleuré en réunion.' },
+		{ text: '4 000 likes. Je vais pleurer plus souvent.' },
 	],
 ]
 

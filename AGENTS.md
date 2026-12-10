@@ -23,7 +23,7 @@ It's a **short satirical web mini-game**, not a story game. The player is a new 
 - **Server cooling (the hand-crank fan).** The server next to the desk overheats because the cooling system is cheap, so you crank the fan by hand to ventilate it. That's the joke.
 - **Phone.** A client calls; the call plays on its own and you pitch them through a key-sequence QTE.
 - **Computer.** A "KP Invest" trading alert where you follow the market curve in a dark exchange window, or (from day 4) an email where you pick the most corporate reply. From day 3, pop-up ads cover the screen and must be closed. Zoom is planned.
-- **Colleague.** He pops his head over the cubicle wall and tells an endless, miserable story (holidays, crypto, CrossFit…); you fake-listen by pressing Space when he asks "hein ?". It blocks you while other tasks keep piling up.
+- **Colleague.** He pops his head over the cubicle wall for a short, miserable anecdote (holidays, crypto, CrossFit…); you fake-listen by pressing Space when he asks "hein ?". A few seconds of distraction while other tasks keep piling up.
 
 Completing tasks earns **K€**. The game runs in **endless days** ("JOUR 1, 2, 3…"). Each day spawns tasks faster, and you get less time to handle each one. Eventually you miss too many and get fired for *"manque d'assertivité"*. Your score is K€ earned and days survived.
 
@@ -45,7 +45,7 @@ Completing tasks earns **K€**. The game runs in **endless days** ("JOUR 1, 2, 
 | Approach | **Laziest solution that still feels convincing.** The goal is to finish a polished-feeling mini-game. Reuse existing pieces (subtitles, GSAP, CSS overlays) before building systems. |
 | Lose condition (2026-12-08, round 2) | **Daily K€ goal** in the top-left bar, rising each day. Miss it at 18:00 → the boss (N+1) pops over the cubicle wall from the left, fires you with an angry line, then the zoom-out. A missed task costs only the money you didn't make. Replaces the old "Satisfaction du N+1" bar. |
 | Tuning | Every gameplay number (day length, spawn rate, patience, rewards, daily goal) lives in one JSON file, `src/game-settings.json`. |
-| Colleague | An obstacle task: he talks on his own and you must "fake listen" by pressing Space when he asks "hein ?". Miss it and he rewinds; miss too often and he complains to the manager. |
+| Colleague | An obstacle task: he talks on his own and you must "fake listen" by pressing Space when he asks "hein ?". Miss it and he complains to the manager. Owner (2026-12-10): keep him a **short** distraction (2–3 lines), never a monologue. |
 | Game over | Camera zooms out over endless identical cubicles. Last-minute polish, low priority. |
 
 ## 2. Current state (2026-12-08, after the P0–P3 code tasks)
@@ -60,7 +60,7 @@ The full game loop is playable: endless days, five desk tasks, a daily K€ goal
 | Task: **Server fan**, drag the blades 4 turns | ✅ works; a spinning arrow (a mesh in the scene, `Fan._createHint`) with the turns left circles the fan, the grab zone is wider than the blades, any drag direction cranks; cranking cools the server. `Server.js` shows heat (red tint, LEDs, smoke, left-edge vignette, °C label, alarm beep) and crashes (blue screen) on a miss. The model itself is still a grey box (A-001) |
 | Task: **Graph** (KP Invest trading) | ✅ dark exchange window drawn in code (`{crypto}/USDT`), random spot on the screen; the curve opens with a drop; live "ALIGNÉ / REMONTE" badge; hold → to fast-forward (no extra pay); reward = `reward × accuracy` |
 | Task: **Phone** client call with QTE | ✅ works (the call advances on its own, Z/E/R keycaps for the QTE; a failed QTE pays less) |
-| **Colleague** "fake listening" | ✅ from day 3: random story, Space to nod at "hein ?", rewinds on a miss, leaves vexed (fail) after too many |
+| **Colleague** "fake listening" | ✅ from day 3: short random anecdote (~6 s), Space to nod at his last-line "hein ?", leaves vexed (fail) on a miss |
 | Mail computer activity | ✅ from day 4, the computer shows the graph or a mail (↑/↓ + Enter, keyboard only; random spot). Zoom is still a stub (T-202, proposed) |
 | Pop-up ads | ✅ from day 3, while the computer task is active: random ads (`src/ads.js`) pop at random spots; ✕ or Échap closes one, clicking the ad opens another |
 | Day cycle (clock 09:00 → 18:00 on the monitor, JOUR N panel), difficulty curve, missed tasks, daily K€ goal bar with pace marker | ✅ works (tuned in `src/game-settings.json`) |
@@ -184,7 +184,7 @@ The game must stay light. What's in place, and what to keep doing:
 | I want to… | Look at |
 |---|---|
 | add a new desk task | copy `Fan.js` (simplest) or `Phone.js` (dialogue); register in `Main._createSceneComponents()` + `_setDebugEvents()` |
-| add a colleague story | `colleagueStories` in `src/subtitles.js` (array of `{ text, nod? }`) |
+| add a colleague story | `colleagueStories` in `src/subtitles.js` (array of `{ text, nod? }`, 2–3 short lines) |
 | add dialogue | `src/subtitles.js` (`next` for linear, `success`/`error` + QTE for branching, `where` to render into the bubble instead of subtitles) |
 | add a computer app | copy `components/Computer/activities/Mail.js` (same interface as Graph), add it to `Computer._activities`, markup in `index.html` `.computer-screen-ui` (native screen size 300×166 px) |
 | add an email | `src/mails.js` |
@@ -229,8 +229,8 @@ Per-day values follow `start × factor^(day − 1)`, clamped to the `min`.
 | `tasks.computer.failBelowAccuracy` | accuracy (0–1) under which the trade counts as failed; the reward is always `reward × accuracy` |
 | `tasks.head.everySecondsStart` / `everySecondsFactorPerDay` / `everySecondsMin` | seconds between colleague visits, shrinking each day |
 | `tasks.head.lineHold` | seconds a fully typed colleague line stays before the next one |
-| `tasks.head.nodEveryLines` | the colleague asks "hein ?" every N lines |
+| `tasks.head.nodEveryLines` | the colleague asks "hein ?" every N lines (and always on his last line) |
 | `tasks.head.nodWindow` | seconds to press Space to nod |
-| `tasks.head.rewindLines` | lines he repeats when you miss a nod |
+| `tasks.head.rewindLines` | lines he repeats when you miss a nod (only if `maxMissedNods` is above 1) |
 | `tasks.head.maxMissedNods` | missed nods before he leaves vexed (counts as a fail) |
 | `tasks.head.goalPenaltyOnVexed` | K€ added to today's goal when he leaves vexed (he went to complain to the N+1) |

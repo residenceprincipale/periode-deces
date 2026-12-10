@@ -13,10 +13,10 @@ const TALKING_Y = 2.8
 const CHAR_DELAY = 0.025
 
 /**
- * The colleague pops over the cubicle wall and tells a story nobody asked for.
- * He talks on his own; every few lines he asks "… hein ?" and you must nod (Space)
- * within `nodWindow` seconds. Miss it: he rewinds. Miss too many: he leaves vexed (fail).
- * Sit through the whole story: complete. Leave him vexed: fail, and Main raises today's K€ goal.
+ * The colleague pops over the cubicle wall for a short story nobody asked for: a quick distraction.
+ * He talks on his own; on his last line (and every `nodEveryLines` lines) he asks "… hein ?" and you must nod (Space)
+ * within `nodWindow` seconds. Miss it: he rewinds, and after `maxMissedNods` misses he leaves vexed (fail).
+ * Nod through the whole story: complete. Leave him vexed: fail, and Main raises today's K€ goal.
  *
  * He blocks the dialogue channel (subtitlesManager.isBusy) the whole time: you can't take a call,
  * but the other tasks keep piling up.
@@ -84,7 +84,8 @@ export default class Head extends Task {
 		if (!line) return this._finish(true)
 
 		this._linesSinceNod++
-		const asksNod = line.nod || this._linesSinceNod >= SETTINGS.nodEveryLines
+		const isLast = this._lineIndex === this._story.length - 1
+		const asksNod = line.nod || isLast || this._linesSinceNod >= SETTINGS.nodEveryLines
 		const lineText = this._text(line.text)
 		const text = asksNod ? `${lineText.replace(/[.!…]+$/, '')}${this._text(colleagueQuestionTags)}` : lineText
 

@@ -109,13 +109,14 @@ Done when:
 Notes (shipped): `Fan._createHint()` builds a group in the blades' space (centre = where the far-from-axis vertices are) with two transparent planes: the arrow (`createCrankArrowTexture()` in `utils/particleTextures.js`) and a canvas "×N" label above it. The blades are seen at ~45° from the chair, so the group sits halfway between their plane and facing the camera (`HINT_FACE_CAMERA`); the fan body hides part of it. It spins in `HINT_STEPS` steps, and is drawn invisible for the first frames to compile its shader early.
 
 ### G-8 · The colleague is a short distraction
-Status: ready · Priority: P1 · Role: dev + content
+Status: done · Priority: P1 · Role: dev + content
 Files: src/subtitles.js, src/game-settings.json, src/webgl/components/Head.js
 Goal: his visits ruin the game because he talks too long. A visit should be a few seconds: two or three short lines, one "hein ?", then he leaves.
 Done when:
-- [ ] a visit lasts about 5–8 s when you nod on time
-- [ ] one nod per visit; missing it makes him leave vexed (no rewinding through the story)
-- [ ] more, shorter stories, so the visits don't repeat
+- [x] a visit lasts about 5–8 s when you nod on time
+- [x] one nod per visit; missing it makes him leave vexed (no rewinding through the story)
+- [x] more, shorter stories, so the visits don't repeat
+Notes (shipped): 10 stories of 2–3 short lines in `colleagueStories`. `Head._sayLine()` always asks for the nod on the last line; `maxMissedNods: 1` (a miss = vexed, so no rewind; the rewind code stays for higher values), `lineHold: 1`. Measured: complete about 5 s after he appears with a quick nod.
 
 ## P0: Bugs that break the game
 
